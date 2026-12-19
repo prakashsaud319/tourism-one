@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+        env:
+          DATABASE_URL: postgresql://user:password@localhost:5432/tourism_one?schema=public
+          DIRECT_URL: postgresql://user:password@localhost:5432/tourism_one?schema=public
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

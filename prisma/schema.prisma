@@ -1,0 +1,308 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+  extensions = [postgis]
+}
+
+enum UserRole {
+  TOURIST
+  LOCAL_BUSINESS
+  COMMUNITY_MEMBER
+  TOURISM_AUTHORITY
+}
+
+enum VerificationStatus {
+  SAMPLE
+  PENDING
+  VERIFIED
+  NEEDS_REVIEW
+  REJECTED
+}
+
+enum ReportType {
+  DESTINATION_INFO
+  ROAD_CONDITION
+  DESTINATION_CHANGE
+  CULTURAL_EVENT
+}
+
+enum ReportStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  NEEDS_EVIDENCE
+}
+
+model User {
+  id             String              @id @default(cuid())
+  authProviderId String?             @unique
+  email          String              @unique
+  role           UserRole            @default(TOURIST)
+  isActive       Boolean             @default(true)
+  profile        UserProfile?
+  businesses     Business[]
+  reports        CommunityReport[]
+  saved          SavedDestination[]
+  travelPlans    TravelPlan[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+  verifications  VerificationRecord[] @relation("VerificationReviewer")
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([role, isActive])
+}
+
+model UserProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String
+  phone       String?
+  avatarUrl   String?
+  bio         String?
+  language    String   @default("en")
+  homeDistrict String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model DestinationCategory {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  slug         String        @unique
+  description  String?
+  destinations Destination[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Destination {
+  id                 String              @id @default(cuid())
+  categoryId         String
+  category           DestinationCategory @relation(fields: [categoryId], references: [id])
+  name               String
+  slug               String              @unique
+  summary            String
+  description        String
+  district           String
+  province           String
+  municipality       String?
+  latitude           Decimal             @db.Decimal(10, 7)
+  longitude          Decimal             @db.Decimal(10, 7)
+  location           Unsupported("geography(Point, 4326)")?
+  facilities         String[]            @default([])
+  experiences        String[]            @default([])
+  bestSeason         String?
+  accessNote         String?
+  source             String
+  verificationStatus VerificationStatus  @default(PENDING)
+  lastVerifiedAt     DateTime?
+  images             DestinationImage[]
+  businesses         Business[]
+  reports            CommunityReport[]
+  savedBy            SavedDestination[]
+  travelPlans        TravelPlan[]
+  verifications      VerificationRecord[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([province, district])
+  @@index([verificationStatus, updatedAt])
+  @@index([categoryId, verificationStatus])
+}
+
+model DestinationImage {
+  id            String      @id @default(cuid())
+  destinationId String
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  url           String
+  altText       String
+  credit        String?
+  licence       String?
+  isPrimary     Boolean     @default(false)
+  sortOrder     Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([destinationId, sortOrder])
+}
+
+model BusinessCategory {
+  id         String     @id @default(cuid())
+  name       String     @unique
+  slug       String     @unique
+  businesses Business[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+model Business {
+  id                 String              @id @default(cuid())
+  ownerId            String
+  owner              User                @relation(fields: [ownerId], references: [id])
+  categoryId         String
+  category           BusinessCategory    @relation(fields: [categoryId], references: [id])
+  destinationId      String?
+  destination        Destination?        @relation(fields: [destinationId], references: [id])
+  name               String
+  slug               String              @unique
+  description        String
+  phone              String?
+  email              String?
+  website            String?
+  address            String?
+  district           String
+  province           String
+  latitude           Decimal?            @db.Decimal(10, 7)
+  longitude          Decimal?            @db.Decimal(10, 7)
+  location           Unsupported("geography(Point, 4326)")?
+  accessibility      String[]            @default([])
+  languages          String[]            @default([])
+  verificationStatus VerificationStatus  @default(PENDING)
+  services           BusinessService[]
+  verifications      VerificationRecord[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([district, verificationStatus])
+  @@index([categoryId, verificationStatus])
+  @@index([ownerId])
+}
+
+model BusinessService {
+  id          String   @id @default(cuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  priceAmount Decimal? @db.Decimal(12, 2)
+  currency    String   @default("NPR")
+  capacity    Int?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([businessId, isActive])
+}
+
+model CommunityReport {
+  id            String         @id @default(cuid())
+  reporterId    String?
+  reporter      User?          @relation(fields: [reporterId], references: [id])
+  destinationId String?
+  destination   Destination?   @relation(fields: [destinationId], references: [id])
+  type          ReportType
+  status        ReportStatus   @default(SUBMITTED)
+  title         String
+  details       String
+  locationLabel String
+  latitude      Decimal?       @db.Decimal(10, 7)
+  longitude     Decimal?       @db.Decimal(10, 7)
+  location      Unsupported("geography(Point, 4326)")?
+  observedAt    DateTime?
+  contactEmail  String?
+  evidenceUrls  String[]       @default([])
+  verifications VerificationRecord[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([status, createdAt])
+  @@index([type, status])
+  @@index([destinationId, status])
+}
+
+model VerificationRecord {
+  id            String             @id @default(cuid())
+  reviewerId    String?
+  reviewer      User?              @relation("VerificationReviewer", fields: [reviewerId], references: [id])
+  destinationId String?
+  destination   Destination?       @relation(fields: [destinationId], references: [id])
+  businessId    String?
+  business      Business?          @relation(fields: [businessId], references: [id])
+  reportId      String?
+  report        CommunityReport?   @relation(fields: [reportId], references: [id])
+  previousStatus VerificationStatus?
+  newStatus     VerificationStatus
+  notes         String?
+  evidenceUrls  String[]           @default([])
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([newStatus, createdAt])
+  @@index([destinationId])
+  @@index([businessId])
+  @@index([reportId])
+}
+
+model SavedDestination {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destinationId String
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  note          String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([userId, destinationId])
+  @@index([userId, createdAt])
+}
+
+model TravelPlan {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destinationId String?
+  destination   Destination? @relation(fields: [destinationId], references: [id])
+  title         String
+  startDate     DateTime?
+  endDate       DateTime?
+  travellers    Int          @default(1)
+  interests     String[]     @default([])
+  itinerary     Json?
+  aiProvider    String?
+  aiModel       String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId, readAt, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}

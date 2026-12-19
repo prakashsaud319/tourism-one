@@ -1,0 +1,1 @@
+export default function Loading() { return <main className="grid min-h-[60vh] place-items-center bg-cream p-8 text-center"><div><p className="text-xs font-black uppercase tracking-[0.18em] text-clay">TOURISM ONE</p><h1 className="mt-3 font-display text-4xl text-forest-900">Preparing your journey...</h1></div></main>; }

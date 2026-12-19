@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root { --background:#fbf8f1; --foreground:#20241f; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--background); color:var(--foreground); font-family:Inter,ui-sans-system,system-ui,sans-serif; }
+::selection { background:#c46a3d; color:white; }
+.leaflet-container { font-family:inherit; }

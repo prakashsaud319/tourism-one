@@ -1,0 +1,37 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input, Label } from "@/components/ui/input";
+import { authSchema } from "@/schemas/forms";
+const roles = [
+  ["Tourist", "/tourist"], ["Local Business", "/business"], ["Community Member", "/community"], ["Tourism Authority", "/admin"],
+] as const;
+export function AuthForm({ mode }: { mode: "sign-in" | "get-started" }) {
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const parsed = authSchema.safeParse({ email: form.get("email"), password: form.get("password") });
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Check your details."); setMessage(""); return; }
+    setError(""); setMessage("Your details pass validation. Supabase Auth is not configured in this Phase 1 preview, so no account was created or signed in. Use a role workspace preview below.");
+  }
+  return (
+    <Card className="p-6 sm:p-8">
+      <form onSubmit={submit} className="grid gap-5">
+        <div className="grid gap-2"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></div>
+        <div className="grid gap-2"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} placeholder="At least 8 characters" required /></div>
+        {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</p>}
+        {message && <p role="status" className="rounded-xl bg-sand p-4 text-sm leading-6 font-semibold text-[#6b5320]">{message}</p>}
+        <Button type="submit" size="lg">{mode === "sign-in" ? "Validate sign-in details" : "Validate account details"}</Button>
+      </form>
+      <div className="mt-8 border-t border-forest-900/10 pt-6">
+        <h2 className="font-bold text-forest-900">Preview a role workspace</h2>
+        <p className="mt-1 text-sm text-ink/60">Development previews only; they do not grant real account access.</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">{roles.map(([label, href]) => <Button key={href} asChild variant="outline"><Link href={href}>{label}</Link></Button>)}</div>
+      </div>
+    </Card>
+  );
+}
