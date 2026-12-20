@@ -91,3 +91,48 @@ describe("itinerary constraint checks", () => {
     expect(codes).not.toContain("SHORT_FOR_REMOTE");
   });
 });
+
+import {
+  averageScore, buildIssues, findPossibleDuplicates, isStale, scoreBusiness, scoreDestination,
+} from "@/modules/analytics/quality";
+describe("data quality scoring", () => {
+  it("scores a complete verified destination at 100 and a bare sample low", () => {
+    const full = scoreDestination({
+      name: "Full", summary: "s", description: "x".repeat(100), facilities: ["a"],
+      experiences: ["b"], bestSeason: "Spring", accessNote: "Road", source: "Field survey",
+      verificationStatus: "VERIFIED", imageCount: 2, licensedImageCount: 2, updatedAt: new Date(),
+    });
+    expect(full.score).toBe(100);
+    expect(full.missing).toEqual([]);
+    const bare = scoreDestination({
+      name: "Bare", verificationStatus: "SAMPLE", imageCount: 1, licensedImageCount: 0, updatedAt: null,
+    });
+    expect(bare.score).toBeLessThan(30);
+    expect(bare.missing).toContain("licensed image");
+    expect(bare.missing).toContain("verification");
+  });
+  it("scores businesses on evidence, services and coordinates", () => {
+    const score = scoreBusiness({
+      name: "Biz", description: "x".repeat(50), phone: "98", languages: ["Nepali"],
+      accessibility: [], verificationStatus: "PENDING", serviceCount: 0,
+      evidenceCount: 0, hasCoordinates: false, updatedAt: new Date(),
+    });
+    expect(score.missing).toEqual(expect.arrayContaining(["services", "verification evidence", "map coordinates"]));
+    expect(averageScore([score, score])).toBe(score.score);
+  });
+  it("detects stale records, duplicates and builds only non-zero issues", () => {
+    expect(isStale(new Date(Date.now() - 200 * 86400000))).toBe(true);
+    expect(isStale(new Date())).toBe(false);
+    expect(findPossibleDuplicates([
+      { name: "Rara Lodge", district: "Mugu" },
+      { name: "rara lodge", district: "Mugu" },
+      { name: "Other", district: "Kaski" },
+    ])).toHaveLength(1);
+    const issues = buildIssues({
+      destinationsWithoutLicensedImage: 7, destinationsStale: 0, destinationsUnverified: 7,
+      businessesWithoutServices: 0, businessesWithoutEvidence: 3, businessesWithoutCoordinates: 0,
+      businessesWithoutContact: 0, possibleDuplicates: 0, reportsNeedingEvidence: 0,
+    });
+    expect(issues.map((i) => i.code)).toEqual(["NO_LICENSED_IMAGE", "UNVERIFIED_DESTINATIONS", "BUSINESS_NO_EVIDENCE"]);
+  });
+});

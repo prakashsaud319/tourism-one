@@ -22,7 +22,13 @@ interface AnalyticsData {
   tripPlans: number;
   unreadNotifications: number;
   verificationDecisions30d: number;
-  dataQuality: { businessesWithoutServices: number };
+  dataQuality: {
+    businessesWithoutServices: number;
+    destinationScore?: number;
+    businessScore?: number;
+    issues?: Array<{ code: string; label: string; count: number; severity: "high" | "medium" | "low"; fix: string }>;
+    lowestRecords?: Array<{ name: string; kind: string; score: number; missing: string[] }>;
+  };
   topSavedDestinations: Array<{ name: string; slug: string; saves: number }>;
 }
 
@@ -123,16 +129,64 @@ export function AnalyticsPanel() {
         <StatusList title="Users by role" counts={data.usersByRole} />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card className="p-5">
-          <h3 className="font-display text-xl text-forest-900">Data-quality signals</h3>
-          <ul className="mt-3 space-y-2 text-sm text-ink/70">
-            <li className="flex justify-between"><span>Businesses without services</span><strong className="text-forest-900">{data.dataQuality.businessesWithoutServices}</strong></li>
-            <li className="flex justify-between"><span>Destinations still SAMPLE</span><strong className="text-forest-900">{countOf(data.destinations, "SAMPLE")}</strong></li>
-            <li className="flex justify-between"><span>Businesses still SAMPLE</span><strong className="text-forest-900">{countOf(data.businesses, "SAMPLE")}</strong></li>
-            <li className="flex justify-between"><span>Reports needing evidence</span><strong className="text-forest-900">{countOf(data.reports, "NEEDS_EVIDENCE")}</strong></li>
+      <Card className="p-6">
+        <h3 className="font-display text-2xl text-forest-900">Data quality</h3>
+        <p className="mt-1 text-sm text-ink/60">
+          Completeness scores count filled, verified fields per record. They measure record readiness, not tourism performance.
+        </p>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {[
+            { label: "Destination completeness", value: data.dataQuality.destinationScore ?? 0 },
+            { label: "Business completeness", value: data.dataQuality.businessScore ?? 0 },
+          ].map((item) => (
+            <div key={item.label} className="rounded-xl border border-forest-900/10 p-4">
+              <div className="flex items-baseline justify-between">
+                <span className="text-sm font-bold text-ink/70">{item.label}</span>
+                <strong className="font-display text-3xl text-forest-900">{item.value}%</strong>
+              </div>
+              <div className="mt-3 h-3 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow={item.value} aria-valuemin={0} aria-valuemax={100} aria-label={item.label}>
+                <div className={item.value >= 70 ? "h-full bg-moss" : item.value >= 40 ? "h-full bg-gold" : "h-full bg-clay"} style={{ width: `${item.value}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        {(data.dataQuality.issues ?? []).length > 0 ? (
+          <ul className="mt-5 divide-y divide-forest-900/8">
+            {(data.dataQuality.issues ?? []).map((issue) => (
+              <li key={issue.code} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                <span>
+                  <strong className="text-sm text-forest-900">{issue.label}</strong>
+                  <span className="mt-0.5 block text-xs leading-5 text-ink/55">{issue.fix}</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <Badge tone={issue.severity === "high" ? "clay" : issue.severity === "medium" ? "sand" : "green"}>{issue.severity}</Badge>
+                  <strong className="text-lg text-forest-900">{issue.count}</strong>
+                </span>
+              </li>
+            ))}
           </ul>
-        </Card>
+        ) : (
+          <p className="mt-4 text-sm font-semibold text-moss">No open data-quality issues. Every record passes the current checks.</p>
+        )}
+        {(data.dataQuality.lowestRecords ?? []).length > 0 && (
+          <div className="mt-5 border-t border-forest-900/10 pt-5">
+            <h4 className="text-sm font-black uppercase tracking-wide text-ink/50">Records needing the most work</h4>
+            <ul className="mt-3 space-y-2">
+              {(data.dataQuality.lowestRecords ?? []).map((record) => (
+                <li key={`${record.kind}-${record.name}`} className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                  <span>
+                    <strong className="text-forest-900">{record.name}</strong>
+                    <span className="text-ink/55"> · {record.kind} · missing: {record.missing.join(", ") || "nothing"}</span>
+                  </span>
+                  <strong className={record.score >= 70 ? "text-moss" : record.score >= 40 ? "text-[#8a6d1f]" : "text-clay"}>{record.score}%</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </Card>
+
+      <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-5">
           <h3 className="font-display text-xl text-forest-900">Most saved destinations</h3>
           {data.topSavedDestinations.length === 0 ? (
