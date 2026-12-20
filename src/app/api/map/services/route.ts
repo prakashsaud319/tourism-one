@@ -13,15 +13,22 @@ export async function GET(request: Request) {
   if (!isValidCoordinate(lat, lng)) {
     return NextResponse.json({ error: "Valid lat/lng are required." }, { status: 400 });
   }
-  try {
-    const response = await fetch("https://overpass-api.de/api/interpreter", {
+  const endpoints = [
+    process.env.OVERPASS_URL,
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+  ].filter(Boolean) as string[];
+  let lastError: unknown = null;
+  for (const endpoint of endpoints) {
+   try {
+    const response = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
         "User-Agent": "TOURISM-ONE/1.0 (tourism-one-livid.vercel.app)",
       },
       body: new URLSearchParams({ data: overpassQuery(lat, lng, radiusKm) }),
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(25000),
     });
     if (!response.ok) throw new Error(`Overpass ${response.status}`);
     const payload = await response.json();
@@ -35,10 +42,13 @@ export async function GET(request: Request) {
           : "Mapped locations only; contact details and opening status are not confirmed.",
       },
     });
-  } catch {
-    return NextResponse.json(
-      { error: "OpenStreetMap service lookup unavailable right now.", data: [] },
-      { status: 503 },
-    );
+   } catch (error) {
+     lastError = error;
+   }
   }
+  void lastError;
+  return NextResponse.json(
+    { error: "OpenStreetMap service lookup unavailable right now.", data: [] },
+    { status: 503 },
+  );
 }
