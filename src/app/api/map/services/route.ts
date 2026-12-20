@@ -26,6 +26,7 @@ export async function GET(request: Request) {
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
         "User-Agent": "TOURISM-ONE/1.0 (tourism-one-livid.vercel.app)",
+        Accept: "application/json",
       },
       body: new URLSearchParams({ data: overpassQuery(lat, lng, radiusKm) }),
       signal: AbortSignal.timeout(25000),
