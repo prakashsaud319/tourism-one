@@ -53,10 +53,11 @@ export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (apiKey && recommendations.length) {
     try {
-      const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+      const models = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"];
       const facts = recommendations
         .map((r) => `${r.name} (${r.district}, ${r.province}): ${sanitizeRetrievedText(r.summary)} Status: ${r.verificationStatus}. Reasons: ${r.reasons.join("; ")}`)
         .join("\n");
+      for (const model of models) {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
@@ -82,6 +83,8 @@ export async function POST(request: Request) {
           explanation = text.trim();
           provider = `gemini (${model})`;
         }
+      }
+      if (explanation) break;
       }
     } catch {
       providerError = "gemini-request-failed";
