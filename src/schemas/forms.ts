@@ -56,3 +56,13 @@ export const businessServiceSchema = z.object({
   capacity: z.number().int().min(1).max(10000).optional(),
   isActive: z.boolean().optional(),
 });
+
+export const enquirySchema = z.object({
+  message: z.string().trim().min(10).max(2000),
+  contactEmail: z.string().trim().email().optional().or(z.literal("")),
+  preferredDate: z.string().trim().optional().default(""),
+  partySize: z.number().int().min(1).max(500).optional(),
+});
+export const enquiryReplySchema = z.object({
+  reply: z.string().trim().min(2).max(2000),
+});

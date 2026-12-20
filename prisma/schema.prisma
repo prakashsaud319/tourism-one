@@ -32,6 +32,12 @@ enum ReportType {
   CULTURAL_EVENT
 }
 
+enum EnquiryStatus {
+  NEW
+  REPLIED
+  CLOSED
+}
+
 enum ReportStatus {
   SUBMITTED
   UNDER_REVIEW
@@ -52,6 +58,7 @@ model User {
   saved          SavedDestination[]
   travelPlans    TravelPlan[]
   notifications  Notification[]
+  sentEnquiries  Enquiry[]
   auditLogs      AuditLog[]
   verifications  VerificationRecord[] @relation("VerificationReviewer")
   createdAt      DateTime            @default(now())
@@ -168,6 +175,7 @@ model Business {
   languages          String[]            @default([])
   verificationStatus VerificationStatus  @default(PENDING)
   services           BusinessService[]
+  enquiries          Enquiry[]
   verifications      VerificationRecord[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
@@ -305,4 +313,24 @@ model AuditLog {
 
   @@index([entityType, entityId, createdAt])
   @@index([actorId, createdAt])
+}
+
+model Enquiry {
+  id            String        @id @default(cuid())
+  businessId    String
+  business      Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  senderId      String
+  sender        User          @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  message       String
+  contactEmail  String?
+  preferredDate DateTime?
+  partySize     Int?
+  status        EnquiryStatus @default(NEW)
+  reply         String?
+  repliedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([businessId, status, createdAt])
+  @@index([senderId, createdAt])
 }

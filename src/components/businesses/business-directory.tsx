@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { DirectoryBusiness } from "@/modules/businesses/data";
+import { EnquiryForm } from "./enquiry-form";
 
 const selectClass = "h-11 rounded-xl border border-forest-900/15 bg-white px-3 text-sm font-semibold focus:border-forest-600 focus:outline-none";
 
@@ -100,6 +101,7 @@ export function BusinessDirectory() {
                 <span className="flex items-center gap-1"><ShieldCheck className="h-4 w-4" /> {business.verificationStatus === "VERIFIED" ? "Verified profile" : "Sample profile format"}</span>
                 {business.destinationSlug && <Link href={`/destinations/${business.destinationSlug}`} className="text-forest-700 hover:underline">Destination</Link>}
               </div>
+              <EnquiryForm businessId={business.id} businessName={business.name} verified={business.verificationStatus === "VERIFIED"} />
               {(business.phone || business.email) && (
                 <p className="mt-3 text-sm font-semibold text-forest-800">
                   {business.phone && <a href={`tel:${business.phone}`} className="hover:underline">{business.phone}</a>}

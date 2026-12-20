@@ -38,3 +38,13 @@ describe("business profile and services", () => {
     expect(businessServiceSchema.safeParse({ name: "Guide day", priceAmount: -5 }).success).toBe(false);
   });
 });
+
+import { enquiryReplySchema, enquirySchema } from "@/schemas/forms";
+describe("enquiries", () => {
+  it("validates enquiry and reply payloads", () => {
+    expect(enquirySchema.safeParse({ message: "We are 4 people visiting in October, is breakfast included?", partySize: 4 }).success).toBe(true);
+    expect(enquirySchema.safeParse({ message: "hi" }).success).toBe(false);
+    expect(enquiryReplySchema.safeParse({ reply: "Yes, breakfast is included." }).success).toBe(true);
+    expect(enquiryReplySchema.safeParse({ reply: "" }).success).toBe(false);
+  });
+});
