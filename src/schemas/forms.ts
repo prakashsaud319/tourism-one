@@ -66,3 +66,20 @@ export const enquirySchema = z.object({
 export const enquiryReplySchema = z.object({
   reply: z.string().trim().min(2).max(2000),
 });
+
+export const destinationAdminSchema = z.object({
+  name: z.string().trim().min(2).max(160),
+  categorySlug: z.string().trim().min(1).max(80),
+  summary: z.string().trim().min(10).max(300),
+  description: z.string().trim().min(30).max(5000),
+  district: z.string().trim().min(2).max(120),
+  province: z.string().trim().min(2).max(120),
+  municipality: z.string().trim().max(120).optional().default(""),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  facilities: z.string().trim().max(1000).optional().default(""),
+  experiences: z.string().trim().max(1000).optional().default(""),
+  bestSeason: z.string().trim().max(300).optional().default(""),
+  accessNote: z.string().trim().max(500).optional().default(""),
+  source: z.string().trim().min(5).max(500),
+});

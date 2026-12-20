@@ -48,3 +48,20 @@ describe("enquiries", () => {
     expect(enquiryReplySchema.safeParse({ reply: "" }).success).toBe(false);
   });
 });
+
+import { destinationAdminSchema } from "@/schemas/forms";
+describe("admin destination management", () => {
+  const valid = {
+    name: "Ghodaghodi Lake", categorySlug: "lake",
+    summary: "A Ramsar-listed wetland lake in Kailali district.",
+    description: "Ghodaghodi Lake is a shallow oxbow lake system known for wetlands, birds and community forests.",
+    district: "Kailali", province: "Sudurpashchim",
+    latitude: 28.68, longitude: 80.94,
+    source: "Ramsar Sites Information Service, checked 2026-12-20",
+  };
+  it("requires a source and valid coordinates", () => {
+    expect(destinationAdminSchema.safeParse(valid).success).toBe(true);
+    expect(destinationAdminSchema.safeParse({ ...valid, source: "" }).success).toBe(false);
+    expect(destinationAdminSchema.safeParse({ ...valid, latitude: 128 }).success).toBe(false);
+  });
+});
