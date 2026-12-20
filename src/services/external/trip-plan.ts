@@ -43,7 +43,7 @@ export async function generateTripPlan(input: TripPlanInput): Promise<TripPlanRe
       note: "Gemini is not configured yet, so this outline uses transparent rules and sample destination data.",
     };
   }
-  const model = process.env.GEMINI_MODEL ?? "gemini-2.0-flash";
+  const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
   const prompt = [
     `Create a ${input.days}-day trip outline for ${input.travellers} traveller(s) visiting ${destination.name}, ${destination.district}, ${destination.province} Province, Nepal.`,
     `Known facts only: ${destination.summary} Experiences: ${destination.experiences.join(", ")}. Facilities: ${destination.facilities.join(", ")}. Season note: ${destination.bestSeason} Access note: ${destination.accessNote}`,
