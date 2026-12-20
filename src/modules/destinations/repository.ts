@@ -92,6 +92,21 @@ function mapRow(row: Record<string, unknown>): Destination {
     verificationStatus: (row.verificationStatus as Destination["verificationStatus"]) ?? "PENDING",
     lastUpdated: row.updatedAt instanceof Date ? row.updatedAt.toISOString().slice(0, 10) : String(row.updatedAt ?? ""),
     featured: sample?.featured ?? false,
+    municipality: (row.municipality as string) ?? undefined,
+    alternativeNames: (row.alternativeNames as string[]) ?? [],
+    tourismTypes: (row.tourismTypes as string[]) ?? [],
+    sourceType: (row.sourceType as string) ?? undefined,
+    sourceUrl: (row.sourceUrl as string) ?? undefined,
+    elevationM: (row.elevationM as number) ?? null,
+    significance: (row.significance as string) ?? undefined,
+    recommendedDuration: (row.recommendedDuration as string) ?? undefined,
+    transportInfo: (row.transportInfo as string) ?? undefined,
+    accommodationInfo: (row.accommodationInfo as string) ?? undefined,
+    foodInfo: (row.foodInfo as string) ?? undefined,
+    emergencyInfo: (row.emergencyInfo as string) ?? undefined,
+    accessibilityInfo: (row.accessibilityInfo as string) ?? undefined,
+    confidenceLevel: (row.confidenceLevel as string) ?? undefined,
+    workflowStatus: (row.workflowStatus as string) ?? undefined,
   };
 }
 

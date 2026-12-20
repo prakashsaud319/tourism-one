@@ -37,6 +37,40 @@ enum InvitationStatus {
   REVOKED
 }
 
+enum DestinationWorkflowStatus {
+  DRAFT
+  PENDING_REVIEW
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  NEEDS_UPDATE
+  ARCHIVED
+}
+
+enum SourceType {
+  OFFICIAL_AUTHORITY
+  GOVERNMENT_DATASET
+  LOCAL_BUSINESS
+  COMMUNITY
+  FIELD_OBSERVATION
+  EXTERNAL_DATASET
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SubmissionStatus {
+  DRAFT
+  PENDING_REVIEW
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  NEEDS_UPDATE
+}
+
 enum VerificationStatus {
   SAMPLE
   PENDING
@@ -83,6 +117,8 @@ model User {
   sentEnquiries  Enquiry[]
   auditLogs      AuditLog[]
   verifications  VerificationRecord[] @relation("VerificationReviewer")
+  reviews        DestinationReview[]
+  submissions    DestinationSubmission[]
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
@@ -139,9 +175,28 @@ model Destination {
   bestSeason         String?
   accessNote         String?
   source             String
+  sourceType         SourceType          @default(EXTERNAL_DATASET)
+  sourceUrl          String?
+  alternativeNames   String[]            @default([])
+  tourismTypes       String[]            @default([])
+  ward               String?
+  elevationM         Int?
+  significance       String?
+  recommendedDuration String?
+  transportInfo      String?
+  accommodationInfo  String?
+  foodInfo           String?
+  emergencyInfo      String?
+  accessibilityInfo  String?
+  confidenceLevel    String              @default("NEEDS_CONFIRMATION")
+  workflowStatus     DestinationWorkflowStatus @default(PENDING_REVIEW)
+  verifiedById       String?
+  reviewDueAt        DateTime?
   verificationStatus VerificationStatus  @default(PENDING)
   lastVerifiedAt     DateTime?
   images             DestinationImage[]
+  reviews            DestinationReview[]
+  submissions        DestinationSubmission[]
   businesses         Business[]
   reports            CommunityReport[]
   savedBy            SavedDestination[]
@@ -163,6 +218,7 @@ model DestinationImage {
   altText       String
   credit        String?
   licence       String?
+  caption       String?
   isPrimary     Boolean     @default(false)
   sortOrder     Int         @default(0)
   createdAt     DateTime    @default(now())
@@ -287,6 +343,7 @@ model SavedDestination {
   destinationId String
   destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
   note          String?
+  collection    String      @default("Saved places")
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
@@ -405,4 +462,48 @@ model AccountInvitation {
   updatedAt   DateTime         @updatedAt
 
   @@index([email, status])
+}
+
+model DestinationReview {
+  id            String       @id @default(cuid())
+  destinationId String
+  destination   Destination  @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating        Int
+  title         String?
+  body          String
+  status        ReviewStatus @default(PENDING)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@unique([destinationId, userId])
+  @@index([destinationId, status, createdAt])
+}
+
+model DestinationSubmission {
+  id            String           @id @default(cuid())
+  submitterId   String
+  submitter     User             @relation(fields: [submitterId], references: [id], onDelete: Cascade)
+  destinationId String?
+  destination   Destination?     @relation(fields: [destinationId], references: [id])
+  name          String
+  summary       String
+  description   String
+  district      String
+  province      String
+  municipality  String?
+  category      String
+  tourismTypes  String[]         @default([])
+  latitude      Decimal          @db.Decimal(10, 7)
+  longitude     Decimal          @db.Decimal(10, 7)
+  sourceNote    String
+  imageUrl      String?
+  status        SubmissionStatus @default(PENDING_REVIEW)
+  reviewerNote  String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([status, createdAt])
+  @@index([submitterId, createdAt])
 }

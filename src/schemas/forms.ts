@@ -174,3 +174,35 @@ export const userStatusUpdateSchema = z.object({
   accountStatus: z.enum(["ACTIVE", "PENDING_VERIFICATION", "PENDING_APPROVAL", "SUSPENDED", "REJECTED"]).optional(),
   authorityLevel: z.enum(["STANDARD", "SUPER_ADMIN"]).optional(),
 });
+
+export const destinationReviewSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  title: z.string().trim().max(120).optional().default(""),
+  body: z.string().trim().min(10, "Write at least 10 characters.").max(2000),
+});
+
+export const destinationSubmissionSchema = z.object({
+  name: z.string().trim().min(2).max(160),
+  summary: z.string().trim().min(10).max(400),
+  description: z.string().trim().min(30).max(4000),
+  district: z.string().trim().min(2).max(120),
+  province: z.string().trim().min(2).max(120),
+  municipality: z.string().trim().max(120).optional().default(""),
+  category: z.string().trim().min(2).max(80),
+  tourismTypes: z.array(z.string().trim().min(2).max(60)).max(6).default([]),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  sourceNote: z.string().trim().min(10, "Cite your source so reviewers can verify.").max(1000),
+  imageUrl: z.string().trim().url().max(600).optional().or(z.literal("")),
+});
+
+export const submissionDecisionSchema = z.object({
+  submissionId: z.string().min(1),
+  decision: z.enum(["APPROVE", "REJECT", "NEEDS_UPDATE", "UNDER_REVIEW"]),
+  note: z.string().trim().max(2000).optional().default(""),
+});
+
+export const savedCollectionSchema = z.object({
+  slug: z.string().min(1),
+  collection: z.string().trim().min(1).max(60),
+});

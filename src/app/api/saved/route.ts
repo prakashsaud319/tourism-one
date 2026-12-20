@@ -5,6 +5,7 @@ import { requireAccount } from "@/modules/authentication/account";
 const saveSchema = z.object({
   destinationSlug: z.string().trim().min(1).max(120),
   note: z.string().trim().max(500).optional().default(""),
+  collection: z.string().trim().min(1).max(60).optional().default("Saved places"),
 });
 
 export async function GET() {
@@ -16,7 +17,7 @@ export async function GET() {
     include: { destination: { select: { slug: true, name: true, district: true, province: true, verificationStatus: true } } },
   });
   return NextResponse.json({
-    data: rows.map((r: any) => ({ id: r.id, note: r.note, createdAt: r.createdAt, destination: r.destination })),
+    data: rows.map((r: any) => ({ id: r.id, note: r.note, collection: r.collection ?? "Saved places", createdAt: r.createdAt, destination: r.destination })),
   });
 }
 
@@ -29,8 +30,8 @@ export async function POST(request: Request) {
   if (!destination) return NextResponse.json({ error: "Destination not found." }, { status: 404 });
   const saved = await account.db!.savedDestination.upsert({
     where: { userId_destinationId: { userId: account.accountId, destinationId: destination.id } },
-    update: { note: parsed.data.note || null },
-    create: { userId: account.accountId, destinationId: destination.id, note: parsed.data.note || null },
+    update: { note: parsed.data.note || null, collection: parsed.data.collection },
+    create: { userId: account.accountId, destinationId: destination.id, note: parsed.data.note || null, collection: parsed.data.collection },
     select: { id: true, createdAt: true },
   });
   return NextResponse.json({ data: saved, message: "Saved to your account." }, { status: 201 });
