@@ -49,6 +49,7 @@ export async function POST(request: Request) {
 
   let explanation = "";
   let provider = "rule-based";
+  let providerError: string | null = null;
   const apiKey = process.env.GEMINI_API_KEY;
   if (apiKey && recommendations.length) {
     try {
@@ -73,6 +74,7 @@ export async function POST(request: Request) {
           signal: AbortSignal.timeout(20000),
         },
       );
+      if (!response.ok) providerError = `gemini-http-${response.status}`;
       if (response.ok) {
         const payload = await response.json();
         const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -82,7 +84,7 @@ export async function POST(request: Request) {
         }
       }
     } catch {
-      // Rule-based explanation below remains.
+      providerError = "gemini-request-failed";
     }
   }
   if (!explanation) {
@@ -102,6 +104,7 @@ export async function POST(request: Request) {
     data: {
       reply: explanation,
       provider,
+      providerError,
       preferences: prefs,
       questions,
       recommendations,
