@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { destinationAdminSchema } from "@/schemas/forms";
+import { DestinationMedia } from "./destination-media";
 
 interface AdminDestination {
   id: string; name: string; slug: string; summary: string; description: string;
@@ -142,6 +143,7 @@ export function DestinationManager() {
           </div>
         </Card>
       )}
+      {editing && <DestinationMedia destinationId={editing.id} destinationName={editing.name} />}
       <Card className="p-6 sm:p-8">
         <h3 className="font-display text-2xl text-forest-900">{editing ? `${t("common.edit")} "${editing.name}"` : t("dest.add")}</h3>
         <p className="mt-1 text-sm text-ink/60">

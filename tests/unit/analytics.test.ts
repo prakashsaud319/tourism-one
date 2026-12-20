@@ -16,3 +16,14 @@ describe("analytics summary", () => {
     expect(verifiedShare([])).toBe(0);
   });
 });
+
+import { destinationImageSchema } from "@/schemas/forms";
+describe("licensed media", () => {
+  it("requires credit and licence for every image", () => {
+    const base = { url: "https://example.com/khaptad.jpg", altText: "Khaptad grasslands at sunrise" };
+    expect(destinationImageSchema.safeParse({ ...base, credit: "Prakash Saud", licence: "CC BY 4.0" }).success).toBe(true);
+    expect(destinationImageSchema.safeParse({ ...base, credit: "", licence: "CC BY 4.0" }).success).toBe(false);
+    expect(destinationImageSchema.safeParse({ ...base, credit: "Prakash Saud", licence: "" }).success).toBe(false);
+    expect(destinationImageSchema.safeParse({ ...base, url: "not-a-url", credit: "X Y", licence: "CC BY" }).success).toBe(false);
+  });
+});

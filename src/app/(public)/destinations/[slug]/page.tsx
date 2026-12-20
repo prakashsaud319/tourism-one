@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SaveDestinationButton } from "@/components/destinations/save-destination-button";
 import { OfflineSaveButton } from "@/components/destinations/offline-save-button";
+import { DestinationGallery } from "@/components/destinations/destination-gallery";
 export function generateStaticParams() { return destinations.map((destination) => ({ slug: destination.slug })); }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const destination = getDestination((await params).slug);
@@ -31,6 +32,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
       </section>
       <section className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[1fr_360px] lg:px-8">
         <div className="space-y-8">
+          <div><h2 className="font-display text-3xl text-forest-900">Gallery</h2><div className="mt-5"><DestinationGallery slug={destination.slug} fallback={{ id: `sample-${destination.slug}`, url: destination.imageUrl, altText: destination.name, credit: destination.imageSource, licence: "Sample image - replace with licensed media before launch", isPrimary: true }} /></div></div>
           <div><h2 className="font-display text-4xl text-forest-900">About this destination</h2><p className="mt-4 text-base leading-8 text-ink/72">{destination.description}</p></div>
           <div><h2 className="font-display text-3xl text-forest-900">Experiences</h2><div className="mt-5 grid gap-3 sm:grid-cols-2">{destination.experiences.map((item) => <p key={item} className="flex items-center gap-3 rounded-xl border border-forest-900/10 bg-white p-4 font-semibold"><CheckCircle2 className="h-5 w-5 text-moss" />{item}</p>)}</div></div>
           <div><h2 className="font-display text-3xl text-forest-900">Facilities in this sample record</h2><div className="mt-5 flex flex-wrap gap-2">{destination.facilities.map((item) => <Badge key={item} tone="green" className="px-3 py-2 text-xs normal-case tracking-normal">{item}</Badge>)}</div></div>

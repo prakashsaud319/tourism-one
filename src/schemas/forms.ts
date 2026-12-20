@@ -83,3 +83,11 @@ export const destinationAdminSchema = z.object({
   accessNote: z.string().trim().max(500).optional().default(""),
   source: z.string().trim().min(5).max(500),
 });
+
+export const destinationImageSchema = z.object({
+  url: z.string().trim().url().max(2000),
+  altText: z.string().trim().min(5).max(300),
+  credit: z.string().trim().min(2).max(300),
+  licence: z.string().trim().min(2).max(300),
+  isPrimary: z.boolean().optional().default(false),
+});
