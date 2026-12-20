@@ -5,18 +5,46 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { authSchema } from "@/schemas/forms";
+import { createSupabaseBrowserClient } from "@/services/external/supabase/client";
 const roles = [
   ["Tourist", "/tourist"], ["Local Business", "/business"], ["Community Member", "/community"], ["Tourism Authority", "/admin"],
 ] as const;
 export function AuthForm({ mode }: { mode: "sign-in" | "get-started" }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  const [busy, setBusy] = useState(false);
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const parsed = authSchema.safeParse({ email: form.get("email"), password: form.get("password") });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Check your details."); setMessage(""); return; }
-    setError(""); setMessage("Your details pass validation. Supabase Auth is not configured in this Phase 1 preview, so no account was created or signed in. Use a role workspace preview below.");
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) {
+      setError("");
+      setMessage("Your details pass validation. Supabase Auth is not configured in this preview, so no account was created or signed in. Use a role workspace preview below.");
+      return;
+    }
+    setBusy(true); setError(""); setMessage("");
+    try {
+      if (mode === "sign-in") {
+        const { error } = await supabase.auth.signInWithPassword(parsed.data);
+        if (error) throw error;
+        setMessage("Signed in. Redirecting to your workspace...");
+        const next = new URLSearchParams(window.location.search).get("next") ?? "/tourist";
+        window.location.assign(next);
+      } else {
+        const { error } = await supabase.auth.signUp({
+          ...parsed.data,
+          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        });
+        if (error) throw error;
+        setMessage("Account created. Check your email to confirm, then sign in.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Authentication failed. Try again.");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <Card className="p-6 sm:p-8">
@@ -25,7 +53,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "get-started" }) {
         <div className="grid gap-2"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} placeholder="At least 8 characters" required /></div>
         {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</p>}
         {message && <p role="status" className="rounded-xl bg-sand p-4 text-sm leading-6 font-semibold text-[#6b5320]">{message}</p>}
-        <Button type="submit" size="lg">{mode === "sign-in" ? "Validate sign-in details" : "Validate account details"}</Button>
+        <Button type="submit" size="lg" disabled={busy}>{busy ? "Please wait..." : mode === "sign-in" ? "Sign In" : "Create account"}</Button>
       </form>
       <div className="mt-8 border-t border-forest-900/10 pt-6">
         <h2 className="font-bold text-forest-900">Preview a role workspace</h2>
