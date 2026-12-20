@@ -12,6 +12,7 @@ export const communityReportSchema = z.object({
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
   expiresInDays: z.number().int().min(1).max(90).optional(),
+  category: z.string().trim().max(80).optional().default(""),
 });
 export const tripPlanSchema = z.object({
   destinationSlug: z.string().min(1),
@@ -238,4 +239,29 @@ export const aiBudgetSchema = z.object({
     maxNpr: z.number().min(0).max(100_000_000).optional(),
     source: z.enum(["user-estimate", "business-provided", "confirmed"]),
   })).max(50).default([]),
+});
+
+export const communityEventSchema = z.object({
+  name: z.string().trim().min(3).max(160),
+  description: z.string().trim().min(20).max(3000),
+  locationLabel: z.string().trim().min(2).max(160),
+  district: z.string().trim().min(2).max(120),
+  province: z.string().trim().min(2).max(120),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  startDate: z.string().datetime(),
+  endDate: z.string().datetime(),
+  organizer: z.string().trim().max(160).optional().default(""),
+  sourceNote: z.string().trim().min(10, "Cite your source.").max(1000),
+}).refine((v) => new Date(v.endDate) >= new Date(v.startDate), {
+  message: "End date must not be before start date.",
+});
+
+export const informationCorrectionSchema = z.object({
+  targetType: z.enum(["destination", "business"]),
+  targetSlug: z.string().trim().min(1).max(160),
+  field: z.enum(["name", "location", "coordinates", "facilities", "accessibility", "contact", "opening-hours", "prices", "description", "other"]),
+  currentValue: z.string().trim().max(1000).optional().default(""),
+  correction: z.string().trim().min(10).max(3000),
+  evidenceNote: z.string().trim().max(1000).optional().default(""),
 });

@@ -130,6 +130,8 @@ model User {
   verifications  VerificationRecord[] @relation("VerificationReviewer")
   reviews        DestinationReview[]
   businessReviews BusinessReview[]
+  events         CommunityEvent[]
+  corrections    InformationCorrection[]
   submissions    DestinationSubmission[]
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
@@ -312,6 +314,7 @@ model CommunityReport {
   destinationId String?
   destination   Destination?   @relation(fields: [destinationId], references: [id])
   type          ReportType
+  category      String?
   status        ReportStatus   @default(SUBMITTED)
   title         String
   details       String
@@ -556,4 +559,47 @@ model BusinessReview {
 
   @@unique([businessId, userId])
   @@index([businessId, status, createdAt])
+}
+
+model CommunityEvent {
+  id           String           @id @default(cuid())
+  submitterId  String
+  submitter    User             @relation(fields: [submitterId], references: [id], onDelete: Cascade)
+  name         String
+  description  String
+  locationLabel String
+  district     String
+  province     String
+  latitude     Decimal?         @db.Decimal(10, 7)
+  longitude    Decimal?         @db.Decimal(10, 7)
+  startDate    DateTime
+  endDate      DateTime
+  organizer    String?
+  sourceNote   String
+  status       SubmissionStatus @default(PENDING_REVIEW)
+  reviewerNote String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([status, startDate])
+  @@index([submitterId, createdAt])
+}
+
+model InformationCorrection {
+  id           String           @id @default(cuid())
+  submitterId  String
+  submitter    User             @relation(fields: [submitterId], references: [id], onDelete: Cascade)
+  targetType   String
+  targetSlug   String
+  field        String
+  currentValue String?
+  correction   String
+  evidenceNote String?
+  status       SubmissionStatus @default(PENDING_REVIEW)
+  reviewerNote String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([status, createdAt])
+  @@index([targetType, targetSlug])
 }

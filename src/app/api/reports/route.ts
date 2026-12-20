@@ -41,6 +41,7 @@ export async function POST(request: Request) {
         title: parsed.data.title,
         details: parsed.data.details,
         locationLabel: parsed.data.location,
+        category: parsed.data.category || null,
         contactEmail: parsed.data.contactEmail || null,
         observedAt: new Date(),
         latitude: parsed.data.latitude ?? null,
