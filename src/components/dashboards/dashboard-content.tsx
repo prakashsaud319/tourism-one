@@ -23,8 +23,11 @@ import { EnquiryInbox, MyEnquiries } from "./enquiries-panel";
 import { DestinationManager } from "./destination-manager";
 import { AnalyticsPanel, BusinessAnalytics } from "./analytics-panel";
 import { communityReportSchema } from "@/schemas/forms";
+import { useLocale } from "@/i18n/locale-provider";
+import { sectionText } from "@/i18n/dashboard";
 
 function Overview({ config }: { config: RoleConfig }) {
+  const { locale } = useLocale();
   const cards = [
     { label: "Sample destinations", value: destinations.length, note: "Clearly labelled Phase 1 records", icon: MapPinned },
     { label: "Workspace modules", value: config.sections.length, note: "Routes and boundaries established", icon: ClipboardList },
@@ -42,7 +45,7 @@ function Overview({ config }: { config: RoleConfig }) {
         {cards.map(({ label, value, note, icon: Icon }) => <Card key={label} className="p-5"><Icon className="h-6 w-6 text-clay" /><p className="mt-4 text-3xl font-black text-forest-900">{value}</p><h3 className="mt-1 font-bold">{label}</h3><p className="mt-1 text-sm text-ink/60">{note}</p></Card>)}
       </div>
       {(config.role === "TOURISM_AUTHORITY" || config.role === "LOCAL_BUSINESS") && <Card className="p-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display text-2xl text-forest-900">Record readiness</h3><p className="text-sm text-ink/60">Sample versus verified records. This is not tourism statistics.</p></div><Badge tone="clay">Sample data</Badge></div><div className="mt-5"><StatusChart data={[{ name: "Destinations", verified: 0, pending: 0, sample: destinations.length }, { name: "Businesses", verified: 0, pending: 0, sample: sampleBusinesses.length }, { name: "Reports", verified: 0, pending: 0, sample: 0 }, { name: "Enquiries", verified: 0, pending: 0, sample: 0 }]} /></div></Card>}
-      <Card className="p-6"><h3 className="font-display text-2xl text-forest-900">Module map</h3><div className="mt-5 grid gap-3 md:grid-cols-2">{config.sections.slice(1).map((section) => <Link key={section.slug} href={`${config.path}/${section.slug}`} className="group rounded-xl border border-forest-900/10 p-4 hover:border-clay"><span className="flex items-center justify-between gap-3 font-bold text-forest-900">{section.label}<ArrowRight className="h-4 w-4 text-clay transition group-hover:translate-x-1" /></span><span className="mt-2 block text-sm leading-6 text-ink/62">{section.description}</span><span className="mt-3 block"><Badge tone={section.status === "Preview" ? "green" : "clay"}>{section.status}</Badge></span></Link>)}</div></Card>
+      <Card className="p-6"><h3 className="font-display text-2xl text-forest-900">Module map</h3><div className="mt-5 grid gap-3 md:grid-cols-2">{config.sections.slice(1).map((section) => <Link key={section.slug} href={`${config.path}/${section.slug}`} className="group rounded-xl border border-forest-900/10 p-4 hover:border-clay"><span className="flex items-center justify-between gap-3 font-bold text-forest-900">{sectionText(config.role, section.slug, locale)?.label ?? section.label}<ArrowRight className="h-4 w-4 text-clay transition group-hover:translate-x-1" /></span><span className="mt-2 block text-sm leading-6 text-ink/62">{sectionText(config.role, section.slug, locale)?.description ?? section.description}</span><span className="mt-3 block"><Badge tone={section.status === "Preview" ? "green" : "clay"}>{section.status}</Badge></span></Link>)}</div></Card>
     </div>
   );
 }
@@ -100,11 +103,13 @@ function ProfileForm({ config }: { config: RoleConfig }) {
 }
 
 export function DashboardContent({ config, section }: { config: RoleConfig; section: RoleSection }) {
+  const { locale } = useLocale();
+  const text = sectionText(config.role, section.slug, locale);
   if (section.slug === "overview") return <Overview config={config} />;
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div><Badge tone={section.status === "Preview" ? "green" : "clay"}>{section.status}</Badge><h2 className="mt-3 font-display text-4xl text-forest-900">{section.label}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">{section.description}</p></div>
+        <div><Badge tone={section.status === "Preview" ? "green" : "clay"}>{section.status}</Badge><h2 className="mt-3 font-display text-4xl text-forest-900">{text?.label ?? section.label}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">{text?.description ?? section.description}</p></div>
       </div>
       {section.slug === "explore" && <div className="grid gap-6 md:grid-cols-2">{destinations.slice(0, 4).map((destination) => <DestinationCard key={destination.id} destination={destination} />)}</div>}
       {section.slug === "saved" && <><AccountSavedPlaces /><SavedDestinations /></>}

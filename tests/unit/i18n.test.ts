@@ -13,3 +13,22 @@ describe("nepali language support", () => {
     expect(translate("en", "nav.home")).toBe("Home");
   });
 });
+
+import { dashboardNe, sectionText } from "@/i18n/dashboard";
+import { roleConfigs } from "@/modules/authentication/roles";
+describe("dashboard nepali", () => {
+  it("covers every section of every role", () => {
+    for (const config of Object.values(roleConfigs)) {
+      for (const section of config.sections) {
+        const text = sectionText(config.role, section.slug, "ne");
+        expect(text, `${config.role}/${section.slug}`).not.toBeNull();
+        expect(text!.label.length).toBeGreaterThan(0);
+        expect(text!.description.length).toBeGreaterThan(0);
+      }
+      expect(dashboardNe[config.role].title.length).toBeGreaterThan(0);
+    }
+  });
+  it("falls back to english config text", () => {
+    expect(sectionText("TOURIST", "saved", "en")).toBeNull();
+  });
+});
