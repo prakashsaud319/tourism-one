@@ -277,6 +277,8 @@ model TravelPlan {
   travellers    Int          @default(1)
   interests     String[]     @default([])
   itinerary     Json?
+  shareToken    String?      @unique
+  isPublic      Boolean      @default(false)
   aiProvider    String?
   aiModel       String?
   createdAt     DateTime     @default(now())

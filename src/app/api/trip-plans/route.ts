@@ -13,7 +13,7 @@ export async function GET() {
   return NextResponse.json({
     data: rows.map((r: any) => ({
       id: r.id, title: r.title, travellers: r.travellers, interests: r.interests,
-      itinerary: r.itinerary, aiProvider: r.aiProvider, destination: r.destination,
+      itinerary: r.itinerary, aiProvider: r.aiProvider, destination: r.destination, isPublic: r.isPublic, sharePath: r.isPublic && r.shareToken ? `/shared/${r.shareToken}` : null,
       createdAt: r.createdAt, updatedAt: r.updatedAt,
     })),
   });

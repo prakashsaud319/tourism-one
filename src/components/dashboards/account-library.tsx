@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 interface SavedRow { id: string; note: string | null; destination: { slug: string; name: string; district: string; province: string; verificationStatus: string } }
-interface PlanRow { id: string; title: string; travellers: number; interests: string[]; itinerary: { days?: number; outline?: string[] } | null; aiProvider: string | null; destination: { slug: string; name: string } | null; updatedAt: string }
+interface PlanRow { isPublic?: boolean; sharePath?: string | null; id: string; title: string; travellers: number; interests: string[]; itinerary: { days?: number; outline?: string[] } | null; aiProvider: string | null; destination: { slug: string; name: string } | null; updatedAt: string }
 
 function useAccountList<T>(url: string) {
   const [rows, setRows] = useState<T[] | null>(null);
@@ -60,6 +60,31 @@ export function AccountSavedPlaces() {
 export function SavedItineraries() {
   const { rows, message, setMessage, load } = useAccountList<PlanRow>("/api/trip-plans");
   const [busyId, setBusyId] = useState("");
+  const [shareLinks, setShareLinks] = useState<Record<string, string>>({});
+  async function toggleShare(plan: PlanRow) {
+    setBusyId(plan.id);
+    try {
+      const response = await fetch(`/api/trip-plans/${plan.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ share: !plan.isPublic }),
+      });
+      const payload = await response.json();
+      if (response.ok) {
+        setMessage(payload.message);
+        if (payload.data?.sharePath) {
+          const url = `${window.location.origin}${payload.data.sharePath}`;
+          setShareLinks((prev) => ({ ...prev, [plan.id]: url }));
+          try { await navigator.clipboard.writeText(url); setMessage(`${payload.message} Link copied.`); } catch { /* link shown below */ }
+        }
+        await load();
+      } else {
+        setMessage(payload.message ?? payload.error ?? "Sharing could not be changed.");
+      }
+    } finally {
+      setBusyId("");
+    }
+  }
   async function remove(id: string) {
     setBusyId(id);
     try {
@@ -86,8 +111,18 @@ export function SavedItineraries() {
                 {plan.destination ? ` · ${plan.destination.name}` : ""}
               </p>
             </div>
-            <Button size="sm" variant="ghost" disabled={busyId === plan.id} onClick={() => remove(plan.id)}>Delete</Button>
+            <span className="flex gap-2">
+              <Button size="sm" variant="outline" disabled={busyId === plan.id} onClick={() => toggleShare(plan)}>
+                {plan.isPublic ? "Stop sharing" : "Share link"}
+              </Button>
+              <Button size="sm" variant="ghost" disabled={busyId === plan.id} onClick={() => remove(plan.id)}>Delete</Button>
+            </span>
           </div>
+          {(shareLinks[plan.id] || plan.sharePath) && plan.isPublic && (
+            <p className="mt-3 break-all rounded-xl bg-forest-50 p-3 text-sm font-semibold text-forest-900">
+              {shareLinks[plan.id] ?? `${typeof window !== "undefined" ? window.location.origin : ""}${plan.sharePath}`}
+            </p>
+          )}
           {plan.interests.length > 0 && <p className="mt-3 text-sm text-ink/65">Interests: {plan.interests.join(", ")}</p>}
           <ol className="mt-4 space-y-2">
             {(plan.itinerary?.outline ?? []).map((item, index) => (

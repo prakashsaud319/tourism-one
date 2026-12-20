@@ -1,9 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useLocale } from "@/i18n/locale-provider";
-import { CalendarDays, Sparkles, Users } from "lucide-react";
+import { AlertTriangle, CalendarDays, Info, Sparkles, Users } from "lucide-react";
 import { destinations, getDestination } from "@/modules/destinations/data";
 import { tripPlanSchema } from "@/schemas/forms";
+import { checkItinerary } from "@/modules/trip-planner/constraints";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -19,7 +20,14 @@ export function TripPlanner() {
   const [lastRequest, setLastRequest] = useState<{ days: number; travellers: number; interests: string } | null>(null);
   const [saveMessage, setSaveMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [daysInput, setDaysInput] = useState(3);
+  const [travellersInput, setTravellersInput] = useState(2);
+  const [startMonth, setStartMonth] = useState(0);
   const destination = useMemo(() => getDestination(selected) ?? destinations[0], [selected]);
+  const warnings = useMemo(
+    () => checkItinerary({ destination, days: daysInput || 1, travellers: travellersInput || 1, startMonth: startMonth || undefined }),
+    [destination, daysInput, travellersInput, startMonth],
+  );
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -76,8 +84,20 @@ export function TripPlanner() {
         <p className="mt-2 text-sm leading-6 text-ink/65">Uses Gemini when configured, otherwise a transparent rule-based outline. It never claims live availability or prices.</p>
         <form onSubmit={submit} className="mt-6 grid gap-5">
           <div className="grid gap-2"><Label htmlFor="destination">{t("planner.destination")}</Label><select id="destination" value={selected} onChange={(e) => setSelected(e.target.value)} className="h-11 rounded-xl border border-forest-900/15 bg-white px-4 text-sm font-semibold">{destinations.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}</select></div>
-          <div className="grid grid-cols-2 gap-4"><div className="grid gap-2"><Label htmlFor="days">{t("planner.days")}</Label><Input id="days" name="days" type="number" min="1" max="30" defaultValue="3" required /></div><div className="grid gap-2"><Label htmlFor="travellers">{t("planner.travellers")}</Label><Input id="travellers" name="travellers" type="number" min="1" max="50" defaultValue="2" required /></div></div>
+          <div className="grid grid-cols-2 gap-4"><div className="grid gap-2"><Label htmlFor="days">{t("planner.days")}</Label><Input id="days" name="days" type="number" min="1" max="30" value={daysInput} onChange={(e) => setDaysInput(Number(e.target.value))} required /></div><div className="grid gap-2"><Label htmlFor="travellers">{t("planner.travellers")}</Label><Input id="travellers" name="travellers" type="number" min="1" max="50" value={travellersInput} onChange={(e) => setTravellersInput(Number(e.target.value))} required /></div></div>
+          <div className="grid gap-2"><Label htmlFor="start-month">Start month (optional)</Label><select id="start-month" value={startMonth} onChange={(e) => setStartMonth(Number(e.target.value))} className="h-11 rounded-xl border border-forest-900/15 bg-white px-4 text-sm font-semibold"><option value={0}>Not decided</option>{["January","February","March","April","May","June","July","August","September","October","November","December"].map((month, index) => <option key={month} value={index + 1}>{month}</option>)}</select></div>
           <div className="grid gap-2"><Label htmlFor="interests">{t("planner.interests")}</Label><Input id="interests" name="interests" placeholder="Culture, nature, accessibility..." /></div>
+          <div className="rounded-xl border border-forest-900/10 bg-cream p-4">
+            <p className="text-xs font-black uppercase tracking-wide text-ink/50">Constraint checks</p>
+            <ul className="mt-2 space-y-2">
+              {warnings.map((warning) => (
+                <li key={warning.code} className="flex gap-2 text-sm leading-6 text-ink/75">
+                  {warning.level === "warning" ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-clay" /> : <Info className="mt-0.5 h-4 w-4 shrink-0 text-moss" />}
+                  {warning.message}
+                </li>
+              ))}
+            </ul>
+          </div>
           {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</p>}
           <Button type="submit" size="lg" disabled={busy}><Sparkles className="h-4 w-4" /> {busy ? t("planner.generating") : t("planner.generate")}</Button>
         </form>

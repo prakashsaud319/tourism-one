@@ -67,3 +67,27 @@ describe("business evidence", () => {
     expect(evidenceSchema.safeParse({ ...base, documentType: "PASSPORT" }).success).toBe(false);
   });
 });
+
+import { checkItinerary } from "@/modules/trip-planner/constraints";
+import { getDestination } from "@/modules/destinations/data";
+describe("itinerary constraint checks", () => {
+  it("warns on short remote trips and monsoon access", () => {
+    const khaptad = getDestination("khaptad-national-park")!;
+    const codes = checkItinerary({ destination: khaptad, days: 2, travellers: 2, startMonth: 7 }).map((w) => w.code);
+    expect(codes).toContain("SHORT_FOR_REMOTE");
+    expect(codes).toContain("MONSOON_ACCESS");
+    expect(codes).toContain("SAMPLE_RECORD");
+  });
+  it("does not warn on a comfortable Pokhara trip", () => {
+    const pokhara = getDestination("pokhara")!;
+    const warnings = checkItinerary({ destination: pokhara, days: 3, travellers: 2, startMonth: 10 });
+    expect(warnings.every((w) => w.level === "info")).toBe(true);
+  });
+  it("flags large parties and winter altitude", () => {
+    const rara = getDestination("rara-lake")!;
+    const codes = checkItinerary({ destination: rara, days: 6, travellers: 20, startMonth: 1 }).map((w) => w.code);
+    expect(codes).toContain("LARGE_PARTY");
+    expect(codes).toContain("WINTER_ALTITUDE");
+    expect(codes).not.toContain("SHORT_FOR_REMOTE");
+  });
+});
