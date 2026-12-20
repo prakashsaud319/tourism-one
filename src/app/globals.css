@@ -7,3 +7,18 @@ html { scroll-behavior:smooth; }
 body { margin:0; background:var(--background); color:var(--foreground); font-family:Inter,ui-sans-system,system-ui,sans-serif; }
 ::selection { background:#c46a3d; color:white; }
 .leaflet-container { font-family:inherit; }
+
+/* Phase 9 digital accessibility (WCAG 2.2 AA targets) */
+:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
