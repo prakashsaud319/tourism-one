@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { useLocale } from "@/i18n/locale-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -76,6 +77,7 @@ export function MyEnquiries() {
 }
 
 export function EnquiryInbox() {
+  const { t } = useLocale();
   const { rows, message, load } = useEnquiries("/api/enquiries/inbox");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState("");
@@ -139,8 +141,8 @@ export function EnquiryInbox() {
                 aria-label={`Reply to enquiry for ${row.business.name}`}
               />
               <div className="flex gap-2">
-                <Button size="sm" disabled={busyId === row.id || (drafts[row.id] ?? "").trim().length < 2} onClick={() => reply(row)}>Send reply</Button>
-                <Button size="sm" variant="ghost" disabled={busyId === row.id} onClick={() => close(row)}>Close enquiry</Button>
+                <Button size="sm" disabled={busyId === row.id || (drafts[row.id] ?? "").trim().length < 2} onClick={() => reply(row)}>{t("enquiry.reply")}</Button>
+                <Button size="sm" variant="ghost" disabled={busyId === row.id} onClick={() => close(row)}>{t("enquiry.close")}</Button>
               </div>
             </div>
           )}

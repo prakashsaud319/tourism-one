@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useLocale } from "@/i18n/locale-provider";
 import Link from "next/link";
 import { Accessibility, Languages, MapPin, Search, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +12,7 @@ import { EnquiryForm } from "./enquiry-form";
 const selectClass = "h-11 rounded-xl border border-forest-900/15 bg-white px-3 text-sm font-semibold focus:border-forest-600 focus:outline-none";
 
 export function BusinessDirectory() {
+  const { t } = useLocale();
   const [all, setAll] = useState<DirectoryBusiness[]>([]);
   const [source, setSource] = useState("");
   const [query, setQuery] = useState("");
@@ -49,7 +51,7 @@ export function BusinessDirectory() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-3xl text-forest-900">Local business directory</h2>
+          <h2 className="font-display text-3xl text-forest-900">{t("directory.title")}</h2>
           <p className="mt-1 text-sm text-ink/60">{message}</p>
         </div>
         {source && <Badge tone={source === "database-verified" ? "green" : "sand"}>{source === "database-verified" ? "Verified listings" : "Sample listings"}</Badge>}
@@ -58,18 +60,18 @@ export function BusinessDirectory() {
       <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="relative block">
           <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-ink/40" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, place, service" className="pl-9" aria-label="Search businesses" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("directory.search")} className="pl-9" aria-label="Search businesses" />
         </label>
         <select value={category} onChange={(e) => setCategory(e.target.value)} className={selectClass} aria-label="Category">
-          <option value="">All categories</option>
+          <option value="">{t("directory.allCategories")}</option>
           {categories.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
         <select value={language} onChange={(e) => setLanguage(e.target.value)} className={selectClass} aria-label="Language">
-          <option value="">Any language</option>
+          <option value="">{t("directory.anyLanguage")}</option>
           {languages.map((l) => <option key={l} value={l}>{l}</option>)}
         </select>
         <select value={accessibility} onChange={(e) => setAccessibility(e.target.value)} className={selectClass} aria-label="Accessibility">
-          <option value="">Any accessibility</option>
+          <option value="">{t("directory.anyAccessibility")}</option>
           {accessOptions.map((a) => <option key={a} value={a}>{a}</option>)}
         </select>
       </div>

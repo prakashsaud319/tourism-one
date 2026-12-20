@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { useLocale } from "@/i18n/locale-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,6 +9,7 @@ interface QueueItem { id: string; title: string; detail: string; meta: string; s
 interface Queue { reports: QueueItem[]; businesses: QueueItem[]; destinations: QueueItem[] }
 
 export function VerificationQueue() {
+  const { t } = useLocale();
   const [queue, setQueue] = useState<Queue | null>(null);
   const [message, setMessage] = useState("Loading verification queue...");
   const [busyId, setBusyId] = useState("");
@@ -55,7 +57,7 @@ export function VerificationQueue() {
   }
 
   const sections: Array<[string, string, QueueItem[]]> = queue
-    ? [["report", "Community reports", queue.reports], ["business", "Business listings", queue.businesses], ["destination", "Destination records", queue.destinations]]
+    ? [["report", t("queue.reports"), queue.reports], ["business", t("queue.businesses"), queue.businesses], ["destination", t("queue.destinations"), queue.destinations]]
     : [];
 
   return (
@@ -65,7 +67,7 @@ export function VerificationQueue() {
         <Card key={type} className="p-6">
           <h3 className="font-display text-2xl text-forest-900">{label} <span className="text-base text-ink/50">({items.length})</span></h3>
           {items.length === 0 ? (
-            <p className="mt-3 text-sm text-ink/60">Nothing waiting in this queue.</p>
+            <p className="mt-3 text-sm text-ink/60">{t("queue.empty")}</p>
           ) : (
             <ul className="mt-4 space-y-4">
               {items.map((item) => (
@@ -77,9 +79,9 @@ export function VerificationQueue() {
                   <p className="mt-1 text-xs font-bold uppercase tracking-wide text-ink/50">{item.meta}</p>
                   <p className="mt-2 text-sm leading-6 text-ink/70">{item.detail}</p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Button size="sm" disabled={busyId === item.id} onClick={() => decide(type, item.id, "APPROVE")}>Approve</Button>
-                    <Button size="sm" variant="outline" disabled={busyId === item.id} onClick={() => decide(type, item.id, "NEEDS_EVIDENCE")}>Request evidence</Button>
-                    <Button size="sm" variant="ghost" disabled={busyId === item.id} onClick={() => decide(type, item.id, "REJECT")}>Reject</Button>
+                    <Button size="sm" disabled={busyId === item.id} onClick={() => decide(type, item.id, "APPROVE")}>{t("common.approve")}</Button>
+                    <Button size="sm" variant="outline" disabled={busyId === item.id} onClick={() => decide(type, item.id, "NEEDS_EVIDENCE")}>{t("common.requestEvidence")}</Button>
+                    <Button size="sm" variant="ghost" disabled={busyId === item.id} onClick={() => decide(type, item.id, "REJECT")}>{t("common.reject")}</Button>
                   </div>
                 </li>
               ))}

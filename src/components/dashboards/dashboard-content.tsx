@@ -63,6 +63,7 @@ function EmptyState({ title, text, action }: { title: string; text: string; acti
 }
 
 function ReportForm({ section }: { section: RoleSection }) {
+  const { t } = useLocale();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const type = section.slug === "road-conditions" ? "road-condition" : section.slug === "destination-changes" ? "destination-change" : section.slug === "cultural-events" ? "cultural-event" : "destination-info";
@@ -79,23 +80,24 @@ function ReportForm({ section }: { section: RoleSection }) {
     <Card className="p-6 sm:p-8">
       <form onSubmit={submit} className="grid gap-5">
         <div className="grid gap-5 md:grid-cols-2">
-          <div className="grid gap-2"><Label htmlFor="title">Report title</Label><Input id="title" name="title" placeholder="Short, specific title" required /></div>
-          <div className="grid gap-2"><Label htmlFor="location">Location</Label><Input id="location" name="location" placeholder="Place, ward, district" required /></div>
+          <div className="grid gap-2"><Label htmlFor="title">{t("report.title")}</Label><Input id="title" name="title" placeholder="Short, specific title" required /></div>
+          <div className="grid gap-2"><Label htmlFor="location">{t("report.location")}</Label><Input id="location" name="location" placeholder="Place, ward, district" required /></div>
         </div>
-        <div className="grid gap-2"><Label htmlFor="details">Details and evidence</Label><Textarea id="details" name="details" placeholder="What changed, when did you observe it, and how can a reviewer verify it?" required /></div>
-        <div className="grid gap-2"><Label htmlFor="contactEmail">Contact email (optional)</Label><Input id="contactEmail" name="contactEmail" type="email" placeholder="you@example.com" /></div>
+        <div className="grid gap-2"><Label htmlFor="details">{t("report.details")}</Label><Textarea id="details" name="details" placeholder="What changed, when did you observe it, and how can a reviewer verify it?" required /></div>
+        <div className="grid gap-2"><Label htmlFor="contactEmail">{t("report.contactEmail")}</Label><Input id="contactEmail" name="contactEmail" type="email" placeholder="you@example.com" /></div>
         {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</p>}
         {message && <p role="status" className="rounded-xl bg-sand p-4 text-sm font-semibold text-[#6b5320]">{message}</p>}
-        <Button type="submit" className="w-fit">Validate submission</Button>
+        <Button type="submit" className="w-fit">{t("report.submit")}</Button>
       </form>
     </Card>
   );
 }
 
 function ProfileForm({ config }: { config: RoleConfig }) {
+  const { t } = useLocale();
   const [message, setMessage] = useState("");
   return <Card className="p-6 sm:p-8"><form className="grid gap-5" onSubmit={(e) => { e.preventDefault(); setMessage("Profile fields validate locally. Saving requires Supabase Auth and the PostgreSQL database, which are not connected in this preview."); }}>
-    <div className="grid gap-5 md:grid-cols-2"><div className="grid gap-2"><Label htmlFor="profile-name">{config.role === "LOCAL_BUSINESS" ? "Business name" : "Display name"}</Label><Input id="profile-name" required placeholder="Enter a name" /></div><div className="grid gap-2"><Label htmlFor="profile-place">Location</Label><Input id="profile-place" required placeholder="Town, district" /></div></div>
+    <div className="grid gap-5 md:grid-cols-2"><div className="grid gap-2"><Label htmlFor="profile-name">{config.role === "LOCAL_BUSINESS" ? "Business name" : "Display name"}</Label><Input id="profile-name" required placeholder="Enter a name" /></div><div className="grid gap-2"><Label htmlFor="profile-place">{t("report.location")}</Label><Input id="profile-place" required placeholder="Town, district" /></div></div>
     <div className="grid gap-2"><Label htmlFor="profile-about">About</Label><Textarea id="profile-about" required placeholder="Describe services, accessibility, languages and verification evidence." /></div>
     {message && <p role="status" className="rounded-xl bg-sand p-4 text-sm font-semibold text-[#6b5320]">{message}</p>}
     <Button type="submit" className="w-fit">Validate profile</Button>

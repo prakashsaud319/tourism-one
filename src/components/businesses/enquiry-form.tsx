@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
+import { useLocale } from "@/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 
 export function EnquiryForm({ businessId, businessName, verified }: { businessId: string; businessName: string; verified: boolean }) {
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -12,7 +14,7 @@ export function EnquiryForm({ businessId, businessName, verified }: { businessId
     return <p className="mt-4 text-xs font-bold text-ink/50">Enquiries open after this business is verified.</p>;
   }
   if (!open) {
-    return <Button size="sm" variant="outline" className="mt-4 w-fit" onClick={() => setOpen(true)}>Send enquiry</Button>;
+    return <Button size="sm" variant="outline" className="mt-4 w-fit" onClick={() => setOpen(true)}>{t("enquiry.send")}</Button>;
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -52,14 +54,14 @@ export function EnquiryForm({ businessId, businessName, verified }: { businessId
         <Textarea id={`enq-msg-${businessId}`} name="message" required minLength={10} placeholder="Dates, group size, what you need..." />
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div className="grid gap-2"><Label htmlFor={`enq-date-${businessId}`}>Preferred date</Label><Input id={`enq-date-${businessId}`} name="preferredDate" type="date" /></div>
-        <div className="grid gap-2"><Label htmlFor={`enq-party-${businessId}`}>Party size</Label><Input id={`enq-party-${businessId}`} name="partySize" type="number" min="1" max="500" /></div>
+        <div className="grid gap-2"><Label htmlFor={`enq-date-${businessId}`}>{t("enquiry.preferredDate")}</Label><Input id={`enq-date-${businessId}`} name="preferredDate" type="date" /></div>
+        <div className="grid gap-2"><Label htmlFor={`enq-party-${businessId}`}>{t("enquiry.partySize")}</Label><Input id={`enq-party-${businessId}`} name="partySize" type="number" min="1" max="500" /></div>
       </div>
       <div className="grid gap-2"><Label htmlFor={`enq-email-${businessId}`}>Contact email (optional)</Label><Input id={`enq-email-${businessId}`} name="contactEmail" type="email" /></div>
       {message && <p role="status" className="text-sm font-semibold text-ink/65">{message}</p>}
       <div className="flex gap-2">
-        <Button size="sm" type="submit" disabled={busy}>{busy ? "Sending..." : "Send enquiry"}</Button>
-        <Button size="sm" type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+        <Button size="sm" type="submit" disabled={busy}>{busy ? t("common.sending") : t("enquiry.send")}</Button>
+        <Button size="sm" type="button" variant="ghost" onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
       </div>
     </form>
   );

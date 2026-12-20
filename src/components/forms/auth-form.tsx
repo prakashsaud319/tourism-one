@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useLocale } from "@/i18n/locale-provider";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,6 +11,7 @@ const roles = [
   ["Tourist", "/tourist"], ["Local Business", "/business"], ["Community Member", "/community"], ["Tourism Authority", "/admin"],
 ] as const;
 export function AuthForm({ mode }: { mode: "sign-in" | "get-started" }) {
+  const { t } = useLocale();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,19 +55,19 @@ export function AuthForm({ mode }: { mode: "sign-in" | "get-started" }) {
   return (
     <Card className="p-6 sm:p-8">
       <form onSubmit={submit} className="grid gap-5">
-        <div className="grid gap-2"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></div>
+        <div className="grid gap-2"><Label htmlFor="email">{t("auth.email")}</Label><Input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></div>
         {mode === "get-started" && (
           <div className="grid gap-2">
-            <Label htmlFor="role">I am joining as</Label>
+            <Label htmlFor="role">{t("auth.joiningAs")}</Label>
             <select id="role" name="role" defaultValue="TOURIST" className="h-11 rounded-xl border border-forest-900/15 bg-white px-4 text-sm font-semibold focus:border-forest-600 focus:outline-none focus:ring-2 focus:ring-forest-100">
-              <option value="TOURIST">Tourist</option>
-              <option value="LOCAL_BUSINESS">Local Business</option>
-              <option value="COMMUNITY_MEMBER">Community Member</option>
+              <option value="TOURIST">{t("auth.tourist")}</option>
+              <option value="LOCAL_BUSINESS">{t("auth.business")}</option>
+              <option value="COMMUNITY_MEMBER">{t("auth.community")}</option>
             </select>
             <p className="text-xs text-ink/55">Tourism Authority accounts are granted by an administrator, never self-assigned.</p>
           </div>
         )}
-        <div className="grid gap-2"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} placeholder="At least 8 characters" required /></div>
+        <div className="grid gap-2"><Label htmlFor="password">{t("auth.password")}</Label><Input id="password" name="password" type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} placeholder="At least 8 characters" required /></div>
         {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</p>}
         {message && <p role="status" className="rounded-xl bg-sand p-4 text-sm leading-6 font-semibold text-[#6b5320]">{message}</p>}
         <Button type="submit" size="lg" disabled={busy}>{busy ? "Please wait..." : mode === "sign-in" ? "Sign In" : "Create account"}</Button>

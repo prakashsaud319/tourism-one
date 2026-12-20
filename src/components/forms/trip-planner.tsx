@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useLocale } from "@/i18n/locale-provider";
 import { CalendarDays, Sparkles, Users } from "lucide-react";
 import { destinations, getDestination } from "@/modules/destinations/data";
 import { tripPlanSchema } from "@/schemas/forms";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 export function TripPlanner() {
+  const { t } = useLocale();
   const [result, setResult] = useState<string[]>([]);
   const [planNote, setPlanNote] = useState("");
   const [planSource, setPlanSource] = useState("");
@@ -70,14 +72,14 @@ export function TripPlanner() {
     <div className="grid gap-6 lg:grid-cols-[420px_1fr]">
       <Card className="h-fit p-6 sm:p-8">
         <Badge tone="clay">Gemini-ready planner</Badge>
-        <h2 className="mt-4 font-display text-3xl text-forest-900">Build a trip outline</h2>
+        <h2 className="mt-4 font-display text-3xl text-forest-900">{t("planner.title")}</h2>
         <p className="mt-2 text-sm leading-6 text-ink/65">Uses Gemini when configured, otherwise a transparent rule-based outline. It never claims live availability or prices.</p>
         <form onSubmit={submit} className="mt-6 grid gap-5">
-          <div className="grid gap-2"><Label htmlFor="destination">Destination</Label><select id="destination" value={selected} onChange={(e) => setSelected(e.target.value)} className="h-11 rounded-xl border border-forest-900/15 bg-white px-4 text-sm font-semibold">{destinations.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}</select></div>
-          <div className="grid grid-cols-2 gap-4"><div className="grid gap-2"><Label htmlFor="days">Days</Label><Input id="days" name="days" type="number" min="1" max="30" defaultValue="3" required /></div><div className="grid gap-2"><Label htmlFor="travellers">Travellers</Label><Input id="travellers" name="travellers" type="number" min="1" max="50" defaultValue="2" required /></div></div>
-          <div className="grid gap-2"><Label htmlFor="interests">Interests</Label><Input id="interests" name="interests" placeholder="Culture, nature, accessibility..." /></div>
+          <div className="grid gap-2"><Label htmlFor="destination">{t("planner.destination")}</Label><select id="destination" value={selected} onChange={(e) => setSelected(e.target.value)} className="h-11 rounded-xl border border-forest-900/15 bg-white px-4 text-sm font-semibold">{destinations.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}</select></div>
+          <div className="grid grid-cols-2 gap-4"><div className="grid gap-2"><Label htmlFor="days">{t("planner.days")}</Label><Input id="days" name="days" type="number" min="1" max="30" defaultValue="3" required /></div><div className="grid gap-2"><Label htmlFor="travellers">{t("planner.travellers")}</Label><Input id="travellers" name="travellers" type="number" min="1" max="50" defaultValue="2" required /></div></div>
+          <div className="grid gap-2"><Label htmlFor="interests">{t("planner.interests")}</Label><Input id="interests" name="interests" placeholder="Culture, nature, accessibility..." /></div>
           {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</p>}
-          <Button type="submit" size="lg" disabled={busy}><Sparkles className="h-4 w-4" /> {busy ? "Generating..." : "Generate outline"}</Button>
+          <Button type="submit" size="lg" disabled={busy}><Sparkles className="h-4 w-4" /> {busy ? t("planner.generating") : t("planner.generate")}</Button>
         </form>
       </Card>
       <Card className="p-6 sm:p-8">
@@ -85,7 +87,7 @@ export function TripPlanner() {
         <div className="mt-6 grid gap-3 sm:grid-cols-2"><p className="flex gap-2 rounded-xl bg-forest-50 p-4 text-sm leading-6"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-forest-700" />{destination.bestSeason}</p><p className="flex gap-2 rounded-xl bg-sand p-4 text-sm leading-6"><Users className="mt-0.5 h-5 w-5 shrink-0 text-clay" />{destination.accessNote}</p></div>
         {result.length ? <><div className="mt-6 flex flex-wrap items-center gap-3"><Badge tone="green">{planSource}</Badge><p className="text-sm text-ink/60">{planNote}</p></div><ol className="mt-4 space-y-3">{result.map((item) => <li key={item} className="rounded-xl border border-forest-900/10 p-4 text-sm leading-6">{item}</li>)}</ol>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button onClick={saveItinerary} disabled={saving}>{saving ? "Saving..." : "Save this itinerary"}</Button>
+          <Button onClick={saveItinerary} disabled={saving}>{saving ? t("common.saving") : t("planner.save")}</Button>
           {saveMessage && <p role="status" className="text-sm font-semibold text-ink/65">{saveMessage}</p>}
         </div></> : <div className="mt-6 rounded-xl border border-dashed border-forest-900/25 p-8 text-center text-sm leading-6 text-ink/65">Choose a destination and generate an outline. Always verify transport, weather, permits and opening arrangements with current local sources.</div>}
       </Card>

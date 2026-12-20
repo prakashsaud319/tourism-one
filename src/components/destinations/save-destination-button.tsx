@@ -1,10 +1,12 @@
 "use client";
 import { Bookmark, BookmarkCheck } from "lucide-react";
+import { useLocale } from "@/i18n/locale-provider";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 const key = "tourism-one-saved-destinations";
 export function readSaved(): string[] { try { return JSON.parse(localStorage.getItem(key) ?? "[]") as string[]; } catch { return []; } }
 export function SaveDestinationButton({ slug }: { slug: string }) {
+  const { t } = useLocale();
   const [saved, setSaved] = useState(false);
   const [accountSaved, setAccountSaved] = useState(false);
   useEffect(() => {
@@ -36,6 +38,6 @@ export function SaveDestinationButton({ slug }: { slug: string }) {
       setAccountSaved(false);
     }
   }
-  const label = saved ? (accountSaved ? "Saved to your account" : "Saved on this device") : "Save destination";
+  const label = saved ? (accountSaved ? t("saved.account") : t("saved.device")) : t("saved.save");
   return <Button variant={saved ? "accent" : "outline"} onClick={toggle}>{saved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}{label}</Button>;
 }

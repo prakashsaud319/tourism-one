@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { useLocale } from "@/i18n/locale-provider";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ function statusTone(status: string) {
 }
 
 export function DestinationManager() {
+  const { t } = useLocale();
   const [rows, setRows] = useState<AdminDestination[] | null>(null);
   const [message, setMessage] = useState("Loading destinations...");
   const [statusFilter, setStatusFilter] = useState("");
@@ -107,7 +109,7 @@ export function DestinationManager() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Label htmlFor="dest-status">Status</Label>
+        <Label htmlFor="dest-status">{t("common.status")}</Label>
         <select id="dest-status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-11 rounded-xl border border-forest-900/15 bg-white px-3 text-sm font-semibold">
           {STATUSES.map((status) => <option key={status} value={status}>{status || "All statuses"}</option>)}
         </select>
@@ -128,9 +130,9 @@ export function DestinationManager() {
                     <td className="max-w-[220px] p-4 text-xs leading-5 text-ink/60">{row.source}</td>
                     <td className="p-4">
                       <div className="flex flex-wrap gap-2">
-                        <Button size="sm" variant="outline" onClick={() => setEditing(row)}>Edit</Button>
-                        <Button size="sm" variant="ghost" asChild><Link href={`/destinations/${row.slug}`}>View</Link></Button>
-                        {row.verificationStatus !== "REJECTED" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => archive(row)}>Archive</Button>}
+                        <Button size="sm" variant="outline" onClick={() => setEditing(row)}>{t("common.edit")}</Button>
+                        <Button size="sm" variant="ghost" asChild><Link href={`/destinations/${row.slug}`}>{t("dest.view")}</Link></Button>
+                        {row.verificationStatus !== "REJECTED" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => archive(row)}>{t("dest.archive")}</Button>}
                       </div>
                     </td>
                   </tr>
@@ -141,39 +143,39 @@ export function DestinationManager() {
         </Card>
       )}
       <Card className="p-6 sm:p-8">
-        <h3 className="font-display text-2xl text-forest-900">{editing ? `Edit "${editing.name}"` : "Add a destination"}</h3>
+        <h3 className="font-display text-2xl text-forest-900">{editing ? `${t("common.edit")} "${editing.name}"` : t("dest.add")}</h3>
         <p className="mt-1 text-sm text-ink/60">
           Source is required for every record. New destinations start PENDING and publish as verified only after approval in the verification queue.
           Coordinates also set the PostGIS point used by nearby search.
         </p>
         <form key={editing?.id ?? "new"} onSubmit={submit} className="mt-6 grid gap-5">
           <div className="grid gap-5 md:grid-cols-2">
-            <div className="grid gap-2"><Label htmlFor="dest-name">Name</Label><Input id="dest-name" name="name" required defaultValue={initial?.name ?? ""} placeholder="e.g. Ghodaghodi Lake" /></div>
-            <div className="grid gap-2"><Label htmlFor="dest-category">Category</Label>
+            <div className="grid gap-2"><Label htmlFor="dest-name">{t("common.name")}</Label><Input id="dest-name" name="name" required defaultValue={initial?.name ?? ""} placeholder="e.g. Ghodaghodi Lake" /></div>
+            <div className="grid gap-2"><Label htmlFor="dest-category">{t("common.category")}</Label>
               <select id="dest-category" name="categorySlug" defaultValue={initial?.category.slug ?? "lake"} className="h-11 rounded-xl border border-forest-900/15 bg-white px-4 text-sm font-semibold">
                 {CATEGORIES.map(([slug, label]) => <option key={slug} value={slug}>{label}</option>)}
               </select>
             </div>
-            <div className="grid gap-2"><Label htmlFor="dest-district">District</Label><Input id="dest-district" name="district" required defaultValue={initial?.district ?? ""} /></div>
-            <div className="grid gap-2"><Label htmlFor="dest-province">Province</Label><Input id="dest-province" name="province" required defaultValue={initial?.province ?? ""} /></div>
-            <div className="grid gap-2"><Label htmlFor="dest-municipality">Municipality (optional)</Label><Input id="dest-municipality" name="municipality" defaultValue={initial?.municipality ?? ""} /></div>
+            <div className="grid gap-2"><Label htmlFor="dest-district">{t("common.district")}</Label><Input id="dest-district" name="district" required defaultValue={initial?.district ?? ""} /></div>
+            <div className="grid gap-2"><Label htmlFor="dest-province">{t("common.province")}</Label><Input id="dest-province" name="province" required defaultValue={initial?.province ?? ""} /></div>
+            <div className="grid gap-2"><Label htmlFor="dest-municipality">{t("dest.municipality")}</Label><Input id="dest-municipality" name="municipality" defaultValue={initial?.municipality ?? ""} /></div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-2"><Label htmlFor="dest-lat">Latitude</Label><Input id="dest-lat" name="latitude" type="number" step="any" required defaultValue={initial?.latitude ?? ""} placeholder="28.68" /></div>
-              <div className="grid gap-2"><Label htmlFor="dest-lng">Longitude</Label><Input id="dest-lng" name="longitude" type="number" step="any" required defaultValue={initial?.longitude ?? ""} placeholder="80.94" /></div>
+              <div className="grid gap-2"><Label htmlFor="dest-lat">{t("dest.latitude")}</Label><Input id="dest-lat" name="latitude" type="number" step="any" required defaultValue={initial?.latitude ?? ""} placeholder="28.68" /></div>
+              <div className="grid gap-2"><Label htmlFor="dest-lng">{t("dest.longitude")}</Label><Input id="dest-lng" name="longitude" type="number" step="any" required defaultValue={initial?.longitude ?? ""} placeholder="80.94" /></div>
             </div>
-            <div className="grid gap-2"><Label htmlFor="dest-facilities">Facilities (comma separated)</Label><Input id="dest-facilities" name="facilities" defaultValue={initial?.facilities.join(", ") ?? ""} /></div>
-            <div className="grid gap-2"><Label htmlFor="dest-experiences">Experiences (comma separated)</Label><Input id="dest-experiences" name="experiences" defaultValue={initial?.experiences.join(", ") ?? ""} /></div>
-            <div className="grid gap-2"><Label htmlFor="dest-season">Best season</Label><Input id="dest-season" name="bestSeason" defaultValue={initial?.bestSeason ?? ""} /></div>
-            <div className="grid gap-2"><Label htmlFor="dest-access">Access note</Label><Input id="dest-access" name="accessNote" defaultValue={initial?.accessNote ?? ""} /></div>
+            <div className="grid gap-2"><Label htmlFor="dest-facilities">{t("dest.facilities")}</Label><Input id="dest-facilities" name="facilities" defaultValue={initial?.facilities.join(", ") ?? ""} /></div>
+            <div className="grid gap-2"><Label htmlFor="dest-experiences">{t("dest.experiences")}</Label><Input id="dest-experiences" name="experiences" defaultValue={initial?.experiences.join(", ") ?? ""} /></div>
+            <div className="grid gap-2"><Label htmlFor="dest-season">{t("dest.bestSeason")}</Label><Input id="dest-season" name="bestSeason" defaultValue={initial?.bestSeason ?? ""} /></div>
+            <div className="grid gap-2"><Label htmlFor="dest-access">{t("dest.accessNote")}</Label><Input id="dest-access" name="accessNote" defaultValue={initial?.accessNote ?? ""} /></div>
           </div>
-          <div className="grid gap-2"><Label htmlFor="dest-summary">Summary</Label><Textarea id="dest-summary" name="summary" required defaultValue={initial?.summary ?? ""} placeholder="One or two sentences for cards and search results." /></div>
-          <div className="grid gap-2"><Label htmlFor="dest-description">Description</Label><Textarea id="dest-description" name="description" required defaultValue={initial?.description ?? ""} placeholder="Full visitor-facing description. Minimum 30 characters." /></div>
-          <div className="grid gap-2"><Label htmlFor="dest-source">Source (required)</Label><Input id="dest-source" name="source" required defaultValue={initial?.source ?? ""} placeholder="Official publication, field visit date, or authority record" /></div>
+          <div className="grid gap-2"><Label htmlFor="dest-summary">{t("dest.summary")}</Label><Textarea id="dest-summary" name="summary" required defaultValue={initial?.summary ?? ""} placeholder="One or two sentences for cards and search results." /></div>
+          <div className="grid gap-2"><Label htmlFor="dest-description">{t("common.description")}</Label><Textarea id="dest-description" name="description" required defaultValue={initial?.description ?? ""} placeholder="Full visitor-facing description. Minimum 30 characters." /></div>
+          <div className="grid gap-2"><Label htmlFor="dest-source">{t("dest.source")}</Label><Input id="dest-source" name="source" required defaultValue={initial?.source ?? ""} placeholder="Official publication, field visit date, or authority record" /></div>
           {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</p>}
           {formMessage && <p role="status" className="rounded-xl bg-sand p-4 text-sm font-semibold text-[#6b5320]">{formMessage}</p>}
           <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={busy}>{busy ? "Saving..." : editing ? "Save changes" : "Create as PENDING"}</Button>
-            {editing && <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancel edit</Button>}
+            <Button type="submit" disabled={busy}>{busy ? t("common.saving") : editing ? t("biz.saveChanges") : t("dest.createPending")}</Button>
+            {editing && <Button type="button" variant="ghost" onClick={() => setEditing(null)}>{t("common.cancel")}</Button>}
           </div>
         </form>
       </Card>

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { useLocale } from "@/i18n/locale-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -49,6 +50,7 @@ function statusTone(status: string) {
 }
 
 export function BusinessProfileManager() {
+  const { t } = useLocale();
   const { rows, message, load } = useOwnBusinesses();
   const [editing, setEditing] = useState<OwnBusiness | null>(null);
   const [formMessage, setFormMessage] = useState("");
@@ -101,38 +103,38 @@ export function BusinessProfileManager() {
                 <Badge tone={statusTone(business.verificationStatus)}>{business.verificationStatus}</Badge>
               </div>
               <p className="mt-1 text-sm text-ink/60">{business.category.name} · {business.district}, {business.province} · {business.services.length} service(s)</p>
-              <Button size="sm" variant="outline" className="mt-4" onClick={() => setEditing(business)}>Edit listing</Button>
+              <Button size="sm" variant="outline" className="mt-4" onClick={() => setEditing(business)}>{t("biz.editListing")}</Button>
             </Card>
           ))}
         </div>
       )}
       <Card className="p-6 sm:p-8">
-        <h3 className="font-display text-2xl text-forest-900">{editing ? `Edit "${editing.name}"` : "Create a business listing"}</h3>
+        <h3 className="font-display text-2xl text-forest-900">{editing ? `${t("common.edit")} "${editing.name}"` : t("biz.create")}</h3>
         <p className="mt-1 text-sm text-ink/60">
           New listings start as PENDING and appear publicly only after verification.
           Editing a verified listing sends it back for re-review.
         </p>
         <form key={editing?.id ?? "new"} onSubmit={submit} className="mt-6 grid gap-5">
           <div className="grid gap-5 md:grid-cols-2">
-            <div className="grid gap-2"><Label htmlFor="biz-name">Business name</Label><Input id="biz-name" name="name" required defaultValue={initial?.name ?? ""} placeholder="e.g. Mahakali River Homestay" /></div>
-            <div className="grid gap-2"><Label htmlFor="biz-category">Category</Label>
+            <div className="grid gap-2"><Label htmlFor="biz-name">{t("biz.name")}</Label><Input id="biz-name" name="name" required defaultValue={initial?.name ?? ""} placeholder="e.g. Mahakali River Homestay" /></div>
+            <div className="grid gap-2"><Label htmlFor="biz-category">{t("common.category")}</Label>
               <select id="biz-category" name="categorySlug" defaultValue={initial?.category.slug ?? "homestay"} className="h-11 rounded-xl border border-forest-900/15 bg-white px-4 text-sm font-semibold">
                 {CATEGORIES.map(([slug, label]) => <option key={slug} value={slug}>{label}</option>)}
               </select>
             </div>
-            <div className="grid gap-2"><Label htmlFor="biz-district">District</Label><Input id="biz-district" name="district" required defaultValue={initial?.district ?? ""} placeholder="Kanchanpur" /></div>
-            <div className="grid gap-2"><Label htmlFor="biz-province">Province</Label><Input id="biz-province" name="province" required defaultValue={initial?.province ?? ""} placeholder="Sudurpashchim" /></div>
+            <div className="grid gap-2"><Label htmlFor="biz-district">{t("common.district")}</Label><Input id="biz-district" name="district" required defaultValue={initial?.district ?? ""} placeholder="Kanchanpur" /></div>
+            <div className="grid gap-2"><Label htmlFor="biz-province">{t("common.province")}</Label><Input id="biz-province" name="province" required defaultValue={initial?.province ?? ""} placeholder="Sudurpashchim" /></div>
             <div className="grid gap-2"><Label htmlFor="biz-phone">Phone (optional)</Label><Input id="biz-phone" name="phone" defaultValue={initial?.phone ?? ""} placeholder="+977-..." /></div>
             <div className="grid gap-2"><Label htmlFor="biz-email">Email (optional)</Label><Input id="biz-email" name="email" type="email" defaultValue={initial?.email ?? ""} placeholder="you@example.com" /></div>
-            <div className="grid gap-2"><Label htmlFor="biz-languages">Languages (comma separated)</Label><Input id="biz-languages" name="languages" defaultValue={initial?.languages.join(", ") ?? ""} placeholder="Nepali, Doteli, English" /></div>
-            <div className="grid gap-2"><Label htmlFor="biz-accessibility">Accessibility (comma separated)</Label><Input id="biz-accessibility" name="accessibility" defaultValue={initial?.accessibility.join(", ") ?? ""} placeholder="Ground-floor rooms, Step-free route option" /></div>
+            <div className="grid gap-2"><Label htmlFor="biz-languages">{t("biz.languages")}</Label><Input id="biz-languages" name="languages" defaultValue={initial?.languages.join(", ") ?? ""} placeholder="Nepali, Doteli, English" /></div>
+            <div className="grid gap-2"><Label htmlFor="biz-accessibility">{t("biz.accessibility")}</Label><Input id="biz-accessibility" name="accessibility" defaultValue={initial?.accessibility.join(", ") ?? ""} placeholder="Ground-floor rooms, Step-free route option" /></div>
           </div>
-          <div className="grid gap-2"><Label htmlFor="biz-description">Description</Label><Textarea id="biz-description" name="description" required defaultValue={initial?.description ?? ""} placeholder="What you offer, who runs it, and how a reviewer can verify it. Minimum 20 characters." /></div>
+          <div className="grid gap-2"><Label htmlFor="biz-description">{t("common.description")}</Label><Textarea id="biz-description" name="description" required defaultValue={initial?.description ?? ""} placeholder="What you offer, who runs it, and how a reviewer can verify it. Minimum 20 characters." /></div>
           {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</p>}
           {formMessage && <p role="status" className="rounded-xl bg-sand p-4 text-sm font-semibold text-[#6b5320]">{formMessage}</p>}
           <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={busy}>{busy ? "Saving..." : editing ? "Save changes" : "Submit for verification"}</Button>
-            {editing && <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancel edit</Button>}
+            <Button type="submit" disabled={busy}>{busy ? t("common.saving") : editing ? t("biz.saveChanges") : t("biz.submitVerification")}</Button>
+            {editing && <Button type="button" variant="ghost" onClick={() => setEditing(null)}>{t("common.cancel")}</Button>}
           </div>
         </form>
       </Card>
@@ -141,6 +143,7 @@ export function BusinessProfileManager() {
 }
 
 export function ServicesManager() {
+  const { t } = useLocale();
   const { rows, message, load } = useOwnBusinesses();
   const [selectedId, setSelectedId] = useState("");
   const [formMessage, setFormMessage] = useState("");
@@ -197,7 +200,7 @@ export function ServicesManager() {
       {selected && (
         <>
           <div className="flex flex-wrap items-center gap-3">
-            <Label htmlFor="svc-business">Listing</Label>
+            <Label htmlFor="svc-business">{t("biz.listing")}</Label>
             <select id="svc-business" value={selected.id} onChange={(e) => setSelectedId(e.target.value)} className="h-11 rounded-xl border border-forest-900/15 bg-white px-4 text-sm font-semibold">
               {rows!.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
             </select>
@@ -217,23 +220,23 @@ export function ServicesManager() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge tone={service.isActive ? "green" : "sand"}>{service.isActive ? "Active" : "Paused"}</Badge>
-                  <Button size="sm" variant="outline" onClick={() => toggle(service)}>{service.isActive ? "Pause" : "Activate"}</Button>
-                  <Button size="sm" variant="ghost" onClick={() => remove(service)}>Delete</Button>
+                  <Button size="sm" variant="outline" onClick={() => toggle(service)}>{service.isActive ? t("biz.pause") : t("biz.activate")}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => remove(service)}>{t("common.delete")}</Button>
                 </div>
               </Card>
             ))}
           </div>
           <Card className="p-6">
-            <h3 className="font-display text-2xl text-forest-900">Add a service</h3>
+            <h3 className="font-display text-2xl text-forest-900">{t("biz.addService")}</h3>
             <form onSubmit={addService} className="mt-5 grid gap-5">
               <div className="grid gap-5 md:grid-cols-3">
-                <div className="grid gap-2"><Label htmlFor="svc-name">Service name</Label><Input id="svc-name" name="name" required placeholder="e.g. Double room with breakfast" /></div>
-                <div className="grid gap-2"><Label htmlFor="svc-price">Price NPR (optional)</Label><Input id="svc-price" name="priceAmount" type="number" min="0" placeholder="2500" /></div>
-                <div className="grid gap-2"><Label htmlFor="svc-capacity">Capacity (optional)</Label><Input id="svc-capacity" name="capacity" type="number" min="1" placeholder="4" /></div>
+                <div className="grid gap-2"><Label htmlFor="svc-name">{t("biz.serviceName")}</Label><Input id="svc-name" name="name" required placeholder="e.g. Double room with breakfast" /></div>
+                <div className="grid gap-2"><Label htmlFor="svc-price">{t("biz.price")}</Label><Input id="svc-price" name="priceAmount" type="number" min="0" placeholder="2500" /></div>
+                <div className="grid gap-2"><Label htmlFor="svc-capacity">{t("biz.capacity")}</Label><Input id="svc-capacity" name="capacity" type="number" min="1" placeholder="4" /></div>
               </div>
               <div className="grid gap-2"><Label htmlFor="svc-description">Description (optional)</Label><Textarea id="svc-description" name="description" placeholder="What is included, timing, group size..." /></div>
               {formMessage && <p role="status" className="rounded-xl bg-sand p-4 text-sm font-semibold text-[#6b5320]">{formMessage}</p>}
-              <Button type="submit" className="w-fit" disabled={busy}>{busy ? "Adding..." : "Add service"}</Button>
+              <Button type="submit" className="w-fit" disabled={busy}>{busy ? t("common.saving") : t("biz.addService")}</Button>
             </form>
           </Card>
         </>
