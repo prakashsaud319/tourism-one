@@ -5,7 +5,7 @@ Nepal-first intelligent tourism coordination platform connecting tourists,
 local businesses, communities and tourism authorities.
 
 Updated: 20 December 2026 (Phase 1 + all Phase 2 slices below).
-Source: `tourism-one-phase-1.zip` and `~/workspace/tourism-one` (20 commits).
+Source: https://github.com/prakashsaud319/tourism-one (public, `main`, CI green), `tourism-one-phase-1.zip`, and `~/workspace/tourism-one`.
 Stack: TypeScript end to end — Next.js App Router, React, Tailwind CSS,
 shadcn-style UI, Lucide icons, Zod, Prisma, PostgreSQL + PostGIS (Supabase),
 Leaflet/OpenStreetMap, Recharts, Gemini-ready AI adapter, Vitest,
@@ -174,7 +174,7 @@ npm run typecheck && npm test && npm run build
 
 ## Still open before public launch
 
-- Push to GitHub and deploy (your pending choice each round).
+- Deploy a live preview (GitHub push done 20 Dec; Vercel pending your go-ahead).
 - Replace SAMPLE destinations/businesses with field-verified records and
   licensed media (the data-quality dashboard tracks exactly this).
 - Legal review: privacy/terms, media licensing, tourism regulations.
