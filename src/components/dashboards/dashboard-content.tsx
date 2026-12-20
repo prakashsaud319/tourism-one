@@ -12,6 +12,8 @@ import { DestinationCard } from "@/components/destinations/destination-card";
 import dynamic from "next/dynamic";
 const AnalyticsChart = dynamic(() => import("./analytics-chart").then((mod) => mod.AnalyticsChart), { ssr: false, loading: () => <div className="grid h-72 place-items-center text-sm text-ink/55">Loading chart...</div> });
 import { readSaved } from "@/components/destinations/save-destination-button";
+import { VerificationQueue } from "./verification-queue";
+import { MySubmissions } from "./my-submissions";
 import { communityReportSchema } from "@/schemas/forms";
 
 function Overview({ config }: { config: RoleConfig }) {
@@ -60,7 +62,7 @@ function ReportForm({ section }: { section: RoleSection }) {
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Check the form and try again."); return; }
     const response = await fetch("/api/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed.data) });
     const payload = await response.json() as { message?: string };
-    setMessage(payload.message ?? "Validation passed. Persistence is not configured yet.");
+    setMessage(payload.message ?? "Submitted.");
   }
   return (
     <Card className="p-6 sm:p-8">
@@ -100,10 +102,12 @@ export function DashboardContent({ config, section }: { config: RoleConfig; sect
       {section.slug === "saved" && <SavedDestinations />}
       {["submit-information", "road-conditions", "destination-changes", "cultural-events"].includes(section.slug) && <ReportForm section={section} />}
       {["profile", "settings"].includes(section.slug) && <ProfileForm config={config} />}
+      {section.slug === "verification" && <VerificationQueue />}
+      {section.slug === "my-submissions" && <MySubmissions />}
       {section.slug === "planning" && <EmptyState title="Start with a structured trip outline." text="The public planner creates a transparent rule-based outline now; Gemini generation connects in Phase 2." action={<Button asChild><Link href="/ai-trip-planner">Open trip planner</Link></Button>} />}
       {section.slug === "destinations" && <Card className="overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-forest-50 text-forest-900"><tr><th className="p-4">Destination</th><th className="p-4">District</th><th className="p-4">Status</th><th className="p-4">Updated</th></tr></thead><tbody>{destinations.map((d) => <tr key={d.id} className="border-t border-forest-900/10"><td className="p-4 font-bold"><Link className="hover:text-clay" href={`/destinations/${d.slug}`}>{d.name}</Link></td><td className="p-4">{d.district}</td><td className="p-4"><Badge tone="clay">{d.verificationStatus}</Badge></td><td className="p-4">{d.lastUpdated}</td></tr>)}</tbody></table></div></Card>}
       {(section.slug === "analytics") && <Card className="p-6"><h3 className="font-display text-2xl text-forest-900">Record readiness</h3><p className="mt-2 text-sm text-ink/60">Counts below describe Phase 1 sample records only, not visitor or revenue statistics.</p><div className="mt-5"><AnalyticsChart /></div></Card>}
-      {!["explore", "saved", "submit-information", "road-conditions", "destination-changes", "cultural-events", "profile", "settings", "planning", "destinations", "analytics"].includes(section.slug) && (
+      {!["explore", "saved", "submit-information", "road-conditions", "destination-changes", "cultural-events", "profile", "settings", "planning", "destinations", "analytics", "verification", "my-submissions"].includes(section.slug) && (
         <EmptyState title="This module boundary is ready." text="The route, role ownership and data model are established. Live records will appear after authentication, database and verification workflows are connected; no sample activity is being presented as real." action={<Button asChild variant="outline"><Link href={config.path}>Return to overview</Link></Button>} />
       )}
       <div className="flex gap-3 rounded-xl2 border border-gold/40 bg-[#fff8e8] p-5 text-sm leading-6 text-[#6b5320]"><TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" /><p><strong>Phase 1 status:</strong> this workspace is a development preview. Role enforcement activates with Supabase Auth; records persist after PostgreSQL/PostGIS is connected.</p></div>

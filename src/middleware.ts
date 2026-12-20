@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { canOpenWorkspace, homeWorkspaceFor, resolveRole } from "@/modules/authentication/role-claims";
 
 const rolePaths = ["/tourist", "/business", "/community", "/admin"];
 
@@ -45,6 +46,10 @@ export async function middleware(request: NextRequest) {
     const signIn = new URL("/sign-in", request.url);
     signIn.searchParams.set("next", request.nextUrl.pathname);
     return NextResponse.redirect(signIn);
+  }
+  const role = resolveRole(data.user.app_metadata, data.user.user_metadata);
+  if (!canOpenWorkspace(role, rolePath.slice(1))) {
+    return NextResponse.redirect(new URL(homeWorkspaceFor(role), request.url));
   }
   response.headers.set("x-tourism-one-workspace", rolePath.slice(1));
   response.headers.set("x-tourism-one-auth-mode", "supabase");

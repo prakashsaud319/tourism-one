@@ -1,14 +1,49 @@
 import { NextResponse } from "next/server";
 import { communityReportSchema } from "@/schemas/forms";
+import { getSessionUser, syncUserRecord } from "@/modules/authentication/session";
+import { getDb } from "@/services/database/client";
+
+const typeMap = {
+  "destination-info": "DESTINATION_INFO",
+  "road-condition": "ROAD_CONDITION",
+  "destination-change": "DESTINATION_CHANGE",
+  "cultural-event": "CULTURAL_EVENT",
+} as const;
+
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const parsed = communityReportSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Validation failed.", issues: parsed.error.issues }, { status: 400 });
-  if (!process.env.DATABASE_URL) {
+
+  const db = await getDb();
+  if (!db) {
     return NextResponse.json({
       code: "DATABASE_NOT_CONFIGURED",
-      message: "Validation passed, but the report was not saved because PostgreSQL is not connected in this Phase 1 preview.",
+      message: "Validation passed, but the report was not saved because the database connection is not configured yet.",
     }, { status: 503 });
   }
-  return NextResponse.json({ code: "PERSISTENCE_ADAPTER_PENDING", message: "Database URL exists, but the report persistence adapter is a Phase 2 task." }, { status: 501 });
+  const user = await getSessionUser();
+  let reporterId: string | null = null;
+  if (user) {
+    await syncUserRecord(user);
+    const row = await db.user.findUnique({ where: { authProviderId: user.id }, select: { id: true } });
+    reporterId = row?.id ?? null;
+  }
+  try {
+    const report = await db.communityReport.create({
+      data: {
+        reporterId,
+        type: typeMap[parsed.data.reportType],
+        title: parsed.data.title,
+        details: parsed.data.details,
+        locationLabel: parsed.data.location,
+        contactEmail: parsed.data.contactEmail || null,
+        observedAt: new Date(),
+      },
+      select: { id: true, status: true, createdAt: true },
+    });
+    return NextResponse.json({ data: report, message: "Report submitted for verification." }, { status: 201 });
+  } catch {
+    return NextResponse.json({ code: "DATABASE_UNREACHABLE", message: "The report could not be saved because the database is unreachable." }, { status: 503 });
+  }
 }

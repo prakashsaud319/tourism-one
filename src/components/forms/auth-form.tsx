@@ -33,9 +33,13 @@ export function AuthForm({ mode }: { mode: "sign-in" | "get-started" }) {
         const next = new URLSearchParams(window.location.search).get("next") ?? "/tourist";
         window.location.assign(next);
       } else {
+        const role = String(form.get("role") ?? "TOURIST");
         const { error } = await supabase.auth.signUp({
           ...parsed.data,
-          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+          options: {
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            data: { role },
+          },
         });
         if (error) throw error;
         setMessage("Account created. Check your email to confirm, then sign in.");
@@ -50,6 +54,17 @@ export function AuthForm({ mode }: { mode: "sign-in" | "get-started" }) {
     <Card className="p-6 sm:p-8">
       <form onSubmit={submit} className="grid gap-5">
         <div className="grid gap-2"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></div>
+        {mode === "get-started" && (
+          <div className="grid gap-2">
+            <Label htmlFor="role">I am joining as</Label>
+            <select id="role" name="role" defaultValue="TOURIST" className="h-11 rounded-xl border border-forest-900/15 bg-white px-4 text-sm font-semibold focus:border-forest-600 focus:outline-none focus:ring-2 focus:ring-forest-100">
+              <option value="TOURIST">Tourist</option>
+              <option value="LOCAL_BUSINESS">Local Business</option>
+              <option value="COMMUNITY_MEMBER">Community Member</option>
+            </select>
+            <p className="text-xs text-ink/55">Tourism Authority accounts are granted by an administrator, never self-assigned.</p>
+          </div>
+        )}
         <div className="grid gap-2"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} placeholder="At least 8 characters" required /></div>
         {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</p>}
         {message && <p role="status" className="rounded-xl bg-sand p-4 text-sm leading-6 font-semibold text-[#6b5320]">{message}</p>}

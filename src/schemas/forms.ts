@@ -20,3 +20,21 @@ export const authSchema = z.object({
   email: z.string().trim().email("Enter a valid email."),
   password: z.string().min(8, "Use at least 8 characters."),
 });
+
+export const verificationDecisionSchema = z.object({
+  targetType: z.enum(["report", "business", "destination"]),
+  targetId: z.string().min(1),
+  decision: z.enum(["APPROVE", "REJECT", "NEEDS_EVIDENCE"]),
+  notes: z.string().trim().max(2000).optional().default(""),
+});
+export const businessSubmissionSchema = z.object({
+  name: z.string().trim().min(2).max(160),
+  categorySlug: z.string().trim().min(1).max(80),
+  description: z.string().trim().min(20).max(3000),
+  district: z.string().trim().min(2).max(120),
+  province: z.string().trim().min(2).max(120),
+  phone: z.string().trim().max(40).optional().default(""),
+  email: z.string().trim().email().optional().or(z.literal("")),
+  accessibility: z.string().trim().max(500).optional().default(""),
+  languages: z.string().trim().max(300).optional().default(""),
+});
