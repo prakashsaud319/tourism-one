@@ -10,6 +10,9 @@ export async function requireAuthorityDb() {
   const db = await getDb();
   if (!db) return { error: NextResponse.json({ code: "DATABASE_NOT_CONFIGURED", message: "Database connection is not configured yet." }, { status: 503 }) };
   await syncUserRecord(user);
-  const actor = await db.user.findUnique({ where: { authProviderId: user.id }, select: { id: true } });
-  return { user, db, actorId: actor?.id ?? null };
+  const actor = await db.user.findUnique({ where: { authProviderId: user.id }, select: { id: true, accountStatus: true, authorityLevel: true } });
+  if (actor && (actor.accountStatus === "SUSPENDED" || actor.accountStatus === "REJECTED")) {
+    return { error: NextResponse.json({ error: "This account is suspended." }, { status: 403 }) };
+  }
+  return { user, db, actorId: actor?.id ?? null, authorityLevel: (actor?.authorityLevel ?? "STANDARD") as string };
 }

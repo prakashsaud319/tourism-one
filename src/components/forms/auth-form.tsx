@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { authSchema } from "@/schemas/forms";
 import { createSupabaseBrowserClient } from "@/services/external/supabase/client";
+import { safeAuthError } from "./registration-form";
 const roles = [
   ["Tourist", "/tourist"], ["Local Business", "/business"], ["Community Member", "/community"], ["Tourism Authority", "/admin"],
 ] as const;
@@ -47,7 +48,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "get-started" }) {
         setMessage("Account created. Check your email to confirm, then sign in.");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication failed. Try again.");
+      setError(safeAuthError(err instanceof Error ? err.message : ""));
     } finally {
       setBusy(false);
     }
@@ -71,6 +72,12 @@ export function AuthForm({ mode }: { mode: "sign-in" | "get-started" }) {
         {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</p>}
         {message && <p role="status" className="rounded-xl bg-sand p-4 text-sm leading-6 font-semibold text-[#6b5320]">{message}</p>}
         <Button type="submit" size="lg" disabled={busy}>{busy ? "Please wait..." : mode === "sign-in" ? "Sign In" : "Create account"}</Button>
+        {mode === "sign-in" && (
+          <p className="text-sm text-ink/60">
+            <Link href="/forgot-password" className="font-bold text-forest-800 underline">Forgot password?</Link>
+            {" · "}New here? <Link href="/get-started" className="font-bold text-forest-800 underline">Create an account</Link>
+          </p>
+        )}
       </form>
       <div className="mt-8 border-t border-forest-900/10 pt-6">
         <h2 className="font-bold text-forest-900">Preview a role workspace</h2>

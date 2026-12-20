@@ -49,7 +49,9 @@ export async function middleware(request: NextRequest) {
   }
   const role = resolveRole(data.user.app_metadata, data.user.user_metadata);
   if (!canOpenWorkspace(role, rolePath.slice(1))) {
-    return NextResponse.redirect(new URL(homeWorkspaceFor(role), request.url));
+    const denied = new URL("/unauthorized", request.url);
+    denied.searchParams.set("home", homeWorkspaceFor(role));
+    return NextResponse.redirect(denied);
   }
   response.headers.set("x-tourism-one-workspace", rolePath.slice(1));
   response.headers.set("x-tourism-one-auth-mode", "supabase");

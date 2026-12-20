@@ -6,6 +6,7 @@ export interface SessionUser {
   id: string;
   email: string;
   role: UserRole;
+  metadata: Record<string, unknown>;
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
@@ -17,6 +18,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     id: data.user.id,
     email: data.user.email ?? "",
     role: resolveRole(data.user.app_metadata, data.user.user_metadata),
+    metadata: (data.user.user_metadata ?? {}) as Record<string, unknown>,
   };
 }
 
@@ -35,10 +37,31 @@ export async function syncUserRecord(user: SessionUser): Promise<{ synced: boole
       };
     } | null;
     if (!prisma) return { synced: false, reason: "DATABASE_NOT_CONFIGURED" };
+    const meta = user.metadata ?? {};
+    const text = (key: string) => (typeof meta[key] === "string" && meta[key] ? (meta[key] as string) : undefined);
+    const interests = text("travel_interests");
+    const profile = {
+      displayName: text("full_name") ?? user.email.split("@")[0],
+      phone: text("contact_phone"),
+      language: text("preferred_language") === "ne" ? "ne" : "en",
+      country: text("country"),
+      municipality: text("municipality"),
+      province: text("province"),
+      homeDistrict: text("district"),
+      communityAffiliation: text("community_affiliation"),
+      travelInterests: interests ? interests.split(",").map((i) => i.trim()).filter(Boolean).slice(0, 12) : [],
+    };
+    const { initialStatusForRole } = await import("./permissions");
     await prisma.user.upsert({
       where: { authProviderId: user.id },
       update: { email: user.email },
-      create: { authProviderId: user.id, email: user.email, role: user.role },
+      create: {
+        authProviderId: user.id,
+        email: user.email,
+        role: user.role,
+        accountStatus: initialStatusForRole(user.role),
+        profile: { create: profile },
+      },
     });
     return { synced: true };
   } catch {

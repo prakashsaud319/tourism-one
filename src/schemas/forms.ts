@@ -104,3 +104,73 @@ export const evidenceSchema = z.object({
   mimeType: z.enum(EVIDENCE_MIME_TYPES),
   sizeBytes: z.number().int().positive().max(EVIDENCE_MAX_BYTES),
 });
+
+const strongPassword = z.string()
+  .min(8, "Use at least 8 characters.")
+  .regex(/[a-z]/, "Include a lowercase letter.")
+  .regex(/[A-Z]/, "Include an uppercase letter.")
+  .regex(/[0-9]/, "Include a number.");
+
+const registrationBase = {
+  fullName: z.string().trim().min(2, "Enter your full name.").max(120),
+  email: z.string().trim().email("Enter a valid email."),
+  password: strongPassword,
+  confirmPassword: z.string(),
+};
+const passwordsMatch = (v: { password: string; confirmPassword: string }) => v.password === v.confirmPassword;
+const passwordMismatch = { message: "Passwords do not match.", path: ["confirmPassword"] };
+
+export const touristRegistrationSchema = z.object({
+  ...registrationBase,
+  country: z.string().trim().min(2, "Enter your country.").max(80),
+  preferredLanguage: z.enum(["en", "ne"]).default("en"),
+  travelInterests: z.string().trim().max(300).optional().default(""),
+}).refine(passwordsMatch, passwordMismatch);
+
+export const BUSINESS_CATEGORIES = [
+  "Hotel", "Homestay", "Restaurant", "Tour operator",
+  "Travel agency", "Local guide", "Transportation", "Other tourism services",
+] as const;
+
+export const businessRegistrationSchema = z.object({
+  ...registrationBase,
+  businessName: z.string().trim().min(2, "Enter the business name.").max(160),
+  businessCategory: z.enum(BUSINESS_CATEGORIES),
+  contactPhone: z.string().trim().min(7, "Enter a contact phone number.").max(40),
+  district: z.string().trim().min(2, "Enter the district.").max(120),
+  province: z.string().trim().min(2, "Enter the province.").max(120),
+}).refine(passwordsMatch, passwordMismatch);
+
+export const communityRegistrationSchema = z.object({
+  ...registrationBase,
+  municipality: z.string().trim().min(2, "Enter your municipality.").max(120),
+  district: z.string().trim().min(2, "Enter your district.").max(120),
+  province: z.string().trim().min(2, "Enter your province.").max(120),
+  communityAffiliation: z.string().trim().max(160).optional().default(""),
+}).refine(passwordsMatch, passwordMismatch);
+
+export const profileUpdateSchema = z.object({
+  displayName: z.string().trim().min(2).max(120).optional(),
+  phone: z.string().trim().max(40).optional(),
+  avatarUrl: z.string().trim().url().max(600).optional().or(z.literal("")),
+  bio: z.string().trim().max(600).optional(),
+  language: z.enum(["en", "ne"]).optional(),
+  country: z.string().trim().max(80).optional(),
+  municipality: z.string().trim().max(120).optional(),
+  province: z.string().trim().max(120).optional(),
+  homeDistrict: z.string().trim().max(120).optional(),
+  communityAffiliation: z.string().trim().max(160).optional(),
+  travelInterests: z.array(z.string().trim().min(1).max(60)).max(12).optional(),
+  notifyEmail: z.boolean().optional(),
+  notifyInApp: z.boolean().optional(),
+}).strict();
+
+export const invitationCreateSchema = z.object({
+  email: z.string().trim().email("Enter a valid email."),
+});
+
+export const userStatusUpdateSchema = z.object({
+  userId: z.string().min(1),
+  accountStatus: z.enum(["ACTIVE", "PENDING_VERIFICATION", "PENDING_APPROVAL", "SUSPENDED", "REJECTED"]).optional(),
+  authorityLevel: z.enum(["STANDARD", "SUPER_ADMIN"]).optional(),
+});

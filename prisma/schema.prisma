@@ -17,6 +17,26 @@ enum UserRole {
   TOURISM_AUTHORITY
 }
 
+enum AccountStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  PENDING_APPROVAL
+  SUSPENDED
+  REJECTED
+}
+
+enum AuthorityLevel {
+  STANDARD
+  SUPER_ADMIN
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
 enum VerificationStatus {
   SAMPLE
   PENDING
@@ -51,6 +71,8 @@ model User {
   authProviderId String?             @unique
   email          String              @unique
   role           UserRole            @default(TOURIST)
+  accountStatus  AccountStatus       @default(ACTIVE)
+  authorityLevel AuthorityLevel      @default(STANDARD)
   isActive       Boolean             @default(true)
   profile        UserProfile?
   businesses     Business[]
@@ -77,6 +99,13 @@ model UserProfile {
   bio         String?
   language    String   @default("en")
   homeDistrict String?
+  country     String?
+  municipality String?
+  province    String?
+  communityAffiliation String?
+  travelInterests String[] @default([])
+  notifyEmail Boolean  @default(true)
+  notifyInApp Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
@@ -361,4 +390,19 @@ model BusinessEvidence {
   updatedAt    DateTime     @updatedAt
 
   @@index([businessId, documentType])
+}
+
+model AccountInvitation {
+  id          String           @id @default(cuid())
+  email       String
+  role        UserRole         @default(TOURISM_AUTHORITY)
+  tokenHash   String           @unique
+  status      InvitationStatus @default(PENDING)
+  invitedById String?
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([email, status])
 }
