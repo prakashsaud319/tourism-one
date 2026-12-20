@@ -9,6 +9,9 @@ export const communityReportSchema = z.object({
   location: z.string().trim().min(2, "Add a location.").max(140),
   details: z.string().trim().min(20, "Add at least 20 characters so reviewers can verify it.").max(3000),
   contactEmail: z.string().trim().email("Enter a valid email.").optional().or(z.literal("")),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  expiresInDays: z.number().int().min(1).max(90).optional(),
 });
 export const tripPlanSchema = z.object({
   destinationSlug: z.string().min(1),

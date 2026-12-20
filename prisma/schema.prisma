@@ -302,6 +302,7 @@ model CommunityReport {
   longitude     Decimal?       @db.Decimal(10, 7)
   location      Unsupported("geography(Point, 4326)")?
   observedAt    DateTime?
+  expiresAt     DateTime?
   contactEmail  String?
   evidenceUrls  String[]       @default([])
   verifications VerificationRecord[]

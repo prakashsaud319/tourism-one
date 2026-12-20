@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Layers, LocateFixed, MapPin, Maximize, Navigation, Search, Store } from "lucide-react";
 import { destinations } from "@/modules/destinations/data";
 import { clusterPoints } from "@/modules/map/cluster";
+import { categoryColor } from "@/modules/map/gis";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -69,6 +70,16 @@ export function SmartMap() {
   const [basemap, setBasemap] = useState<BasemapKey>("streets");
   const [showDestinations, setShowDestinations] = useState(true);
   const [showBusinesses, setShowBusinesses] = useState(true);
+  const [showServices, setShowServices] = useState(false);
+  const [showReports, setShowReports] = useState(false);
+  const [services, setServices] = useState<Array<{ id: string; name: string; type: string; latitude: number; longitude: number }>>([]);
+  const [reports, setReports] = useState<Array<{ id: string; title: string; type: string; status: string; label: string; latitude: number; longitude: number }>>([]);
+  const [layerNote, setLayerNote] = useState("");
+  const [selected, setSelected] = useState<MapFeature | null>(null);
+  const [routeFrom, setRouteFrom] = useState("");
+  const [routeTo, setRouteTo] = useState("");
+  const [routeInfo, setRouteInfo] = useState("");
+  const routeLayerRef = useRef<import("leaflet").Polyline | null>(null);
   const [category, setCategory] = useState("All");
   const [province, setProvince] = useState("All");
   const [search, setSearch] = useState("");
@@ -152,7 +163,7 @@ export function SmartMap() {
           className: "",
           html: isBusiness
             ? '<span style="display:block;width:16px;height:16px;border-radius:5px;background:#315c46;border:3px solid #fbf8f1;box-shadow:0 4px 14px rgba(0,0,0,.3)"></span>'
-            : '<span style="display:block;width:18px;height:18px;border-radius:999px;background:#c46a3d;border:3px solid #fbf8f1;box-shadow:0 4px 14px rgba(0,0,0,.3)"></span>',
+            : `<span style="display:block;width:18px;height:18px;border-radius:999px;background:${categoryColor(feature.category)};border:3px solid #fbf8f1;box-shadow:0 4px 14px rgba(0,0,0,.3)"></span>`, 
           iconSize: [18, 18],
           iconAnchor: [9, 9],
         });
@@ -166,7 +177,32 @@ export function SmartMap() {
             `<strong>${escapeHtml(feature.name)}</strong><br>${escapeHtml(feature.category)} · ${escapeHtml(feature.district)}<br>` +
             `<span>${escapeHtml(feature.verificationStatus)} record · ${escapeHtml(feature.coordinateSource)}</span><br>` +
             `<a href="${href}">${linkLabel}</a> · <a href="${directions}" target="_blank" rel="noreferrer">Directions</a>${distance}`,
-          );
+          )
+          .on("click", () => setSelected(feature));
+      }
+    }
+    if (showServices) {
+      for (const service of services) {
+        const icon = L.divIcon({
+          className: "",
+          html: '<span style="display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#b91c1c;color:#fff;font-size:12px;font-weight:900;border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.3)">+</span>',
+          iconSize: [20, 20], iconAnchor: [10, 10],
+        });
+        L.marker([service.latitude, service.longitude], { icon })
+          .addTo(group)
+          .bindPopup(`<strong>${escapeHtml(service.name)}</strong><br>${escapeHtml(service.type)}<br><span>OpenStreetMap record — status not confirmed</span>`);
+      }
+    }
+    if (showReports) {
+      for (const report of reports) {
+        const icon = L.divIcon({
+          className: "",
+          html: '<span style="display:grid;place-items:center;width:20px;height:20px;border-radius:999px;background:#d97706;color:#fff;font-size:12px;font-weight:900;border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.3)">!</span>',
+          iconSize: [20, 20], iconAnchor: [10, 10],
+        });
+        L.marker([report.latitude, report.longitude], { icon })
+          .addTo(group)
+          .bindPopup(`<strong>${escapeHtml(report.title)}</strong><br>${escapeHtml(report.type)}<br><span>${escapeHtml(report.label)}</span>`);
       }
     }
     if (userPos) {
@@ -180,7 +216,7 @@ export function SmartMap() {
     }
     group.addTo(map);
     overlayRef.current = group;
-  }, [clusters, userPos]);
+  }, [clusters, userPos, showServices, services, showReports, reports]);
 
   useEffect(() => {
     let cancelled = false;
@@ -231,6 +267,63 @@ export function SmartMap() {
     }
   }
 
+  async function toggleServices(next: boolean) {
+    setShowServices(next);
+    if (!next || services.length) return;
+    const center = userPos ?? { lat: 28.96, lng: 80.18 };
+    setLayerNote("Loading essential services from OpenStreetMap...");
+    try {
+      const response = await fetch(`/api/map/services?lat=${center.lat}&lng=${center.lng}&radiusKm=25`);
+      const payload = await response.json();
+      if (!response.ok) { setLayerNote(payload.error ?? "Service lookup unavailable."); return; }
+      setServices(payload.data ?? []);
+      setLayerNote(payload.meta?.note ?? "");
+      if (payload.data?.length) mapRef.current?.flyTo([center.lat, center.lng], 11);
+    } catch {
+      setLayerNote("Service lookup could not be reached.");
+    }
+  }
+
+  async function toggleReports(next: boolean) {
+    setShowReports(next);
+    if (!next) return;
+    try {
+      const response = await fetch("/api/map/reports");
+      const payload = await response.json();
+      setReports(payload.data ?? []);
+      setLayerNote(payload.note ?? `${payload.data?.length ?? 0} community report(s) on the map, labelled by verification status.`);
+    } catch {
+      setLayerNote("Community reports could not be loaded.");
+    }
+  }
+
+  async function planRoute() {
+    const from = destinations.find((d) => d.slug === routeFrom);
+    const to = destinations.find((d) => d.slug === routeTo);
+    const origin = routeFrom === "me" && userPos ? { latitude: userPos.lat, longitude: userPos.lng, name: "Your location" } : from;
+    if (!origin || !to) { setRouteInfo("Choose a start (or share your location with Near me) and a destination."); return; }
+    setRouteInfo("Asking OSRM for a road route...");
+    try {
+      const response = await fetch(
+        `/api/map/route?fromLat=${origin.latitude}&fromLng=${origin.longitude}&toLat=${to.latitude}&toLng=${to.longitude}`,
+      );
+      const payload = await response.json();
+      if (!response.ok) { setRouteInfo(payload.error ?? "Routing unavailable."); return; }
+      const L = leafletRef.current; const map = mapRef.current;
+      if (L && map && payload.data.geometry?.length) {
+        routeLayerRef.current?.remove();
+        routeLayerRef.current = L.polyline(payload.data.geometry, { color: "#c46a3d", weight: 5 }).addTo(map);
+        map.fitBounds(routeLayerRef.current.getBounds().pad(0.1));
+      }
+      setRouteInfo(
+        `${origin.name} → ${to.name}: ${payload.data.distanceKm} km by road, about ${payload.data.durationMinutes} minutes. ` +
+        `${payload.data.provider}. ${payload.data.note}`,
+      );
+    } catch {
+      setRouteInfo("Routing provider could not be reached. No estimate invented.");
+    }
+  }
+
   function fitVisible() {
     const L = leafletRef.current;
     const map = mapRef.current;
@@ -264,6 +357,14 @@ export function SmartMap() {
           <label className="flex items-center gap-2 text-sm font-semibold text-ink/75">
             <input type="checkbox" checked={showBusinesses} onChange={(e) => setShowBusinesses(e.target.checked)} className="h-4 w-4 accent-forest-700" />
             <span className="inline-block h-3 w-3 rounded-[4px] bg-moss" /> Local businesses
+          </label>
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink/75">
+            <input type="checkbox" checked={showServices} onChange={(e) => toggleServices(e.target.checked)} className="h-4 w-4 accent-forest-700" />
+            <span className="inline-block h-3 w-3 rounded-[4px] bg-red-700" /> Essential services (OSM)
+          </label>
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink/75">
+            <input type="checkbox" checked={showReports} onChange={(e) => toggleReports(e.target.checked)} className="h-4 w-4 accent-forest-700" />
+            <span className="inline-block h-3 w-3 rounded-full bg-amber-600" /> Community reports
           </label>
           <span className="text-xs font-semibold text-ink/50">
             {visible.length} place(s) shown · {clusters.filter((c) => c.isCluster).length} cluster(s) at this zoom
@@ -326,11 +427,60 @@ export function SmartMap() {
           )}
         </div>
         {sourceNote && <p className="mt-3 text-xs leading-5 text-ink/55">{sourceNote}</p>}
+        {layerNote && <p role="status" className="mt-2 text-xs font-semibold leading-5 text-ink/65">{layerNote}</p>}
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-ink/60" aria-label="Map legend">
+          <span className="font-black uppercase tracking-wide text-ink/45">Legend</span>
+          {Object.entries({ "National Park": "#1d5c3a", Lake: "#2b6cb0", Mountain: "#6b4f2a", Heritage: "#9c4221", Temple: "#b7791f", Town: "#4a5568" }).map(([label, color]) => (
+            <span key={label} className="flex items-center gap-1.5">
+              <span className="inline-block h-3 w-3 rounded-full" style={{ background: color }} /> {label}
+            </span>
+          ))}
+          <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-[4px] bg-moss" /> Business</span>
+          <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-[4px] bg-red-700" /> Essential service</span>
+          <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-full bg-amber-600" /> Community report</span>
+        </div>
       </div>
 
       {failed
         ? <div className="rounded-xl2 border border-dashed border-forest-900/25 bg-white p-8 text-center">The map tiles could not load. Use the destination list below instead.</div>
         : <div ref={ref} className="h-[560px] overflow-hidden rounded-xl2 border border-forest-900/15 shadow-soft" aria-label="Interactive map of Nepal destinations and local businesses" />}
+
+      {selected && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl2 border border-clay/40 bg-sand/50 p-5">
+          <div>
+            <strong className="font-display text-2xl text-forest-900">{selected.name}</strong>
+            <p className="mt-1 text-sm text-ink/65">
+              {selected.category} · {selected.district}, {selected.province} · {selected.verificationStatus} record
+              {userPos ? ` · ${haversineKm(userPos.lat, userPos.lng, selected.latitude, selected.longitude)} km from you (straight-line)` : ""}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            {selected.kind === "destination" && (
+              <Button asChild><Link href={`/destinations/${selected.slug}`}>Open destination</Link></Button>
+            )}
+            <Button variant="outline" onClick={() => { setRouteTo(selected.slug); }}>Route to here</Button>
+            <Button variant="outline" onClick={() => setSelected(null)}>Close</Button>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-6 rounded-xl2 border border-forest-900/12 bg-white p-5 shadow-card">
+        <h2 className="font-display text-2xl text-forest-900">Road route</h2>
+        <p className="mt-1 text-sm text-ink/60">Real road routing from OSRM over OpenStreetMap data. Distance and time come from the provider — never straight-line guesses, and current road condition is not confirmed.</p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <select value={routeFrom} onChange={(e) => setRouteFrom(e.target.value)} className="h-11 rounded-xl border border-forest-900/15 bg-white px-3 text-sm font-semibold" aria-label="Route start">
+            <option value="">Start from...</option>
+            <option value="me">My location (use Near me first)</option>
+            {destinations.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
+          </select>
+          <select value={routeTo} onChange={(e) => setRouteTo(e.target.value)} className="h-11 rounded-xl border border-forest-900/15 bg-white px-3 text-sm font-semibold" aria-label="Route destination">
+            <option value="">Destination...</option>
+            {destinations.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
+          </select>
+          <Button onClick={planRoute}><Navigation className="mr-2 h-4 w-4" /> Get road route</Button>
+        </div>
+        {routeInfo && <p role="status" className="mt-4 text-sm font-semibold text-ink/70">{routeInfo}</p>}
+      </div>
 
       <div className="mt-6 rounded-xl2 border border-forest-900/12 bg-white p-5 shadow-card">
         <h2 className="font-display text-2xl text-forest-900">Nearby destinations</h2>
@@ -340,7 +490,7 @@ export function SmartMap() {
           <label className="flex items-center gap-2 text-sm font-semibold text-ink/70">
             Radius
             <select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))} className="h-11 rounded-xl border border-forest-900/15 bg-white px-3 text-sm font-semibold" aria-label="Radius in kilometres">
-              {[50, 100, 150, 250, 500].map((r) => <option key={r} value={r}>{r} km</option>)}
+              {[5, 10, 25, 50, 100, 150, 250, 500].map((r) => <option key={r} value={r}>{r} km</option>)}
             </select>
           </label>
           <Input value={manualLat} onChange={(e) => setManualLat(e.target.value)} placeholder="Latitude e.g. 28.96" className="w-40" inputMode="decimal" aria-label="Latitude" />

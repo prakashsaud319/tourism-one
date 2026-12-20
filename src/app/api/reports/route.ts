@@ -43,6 +43,11 @@ export async function POST(request: Request) {
         locationLabel: parsed.data.location,
         contactEmail: parsed.data.contactEmail || null,
         observedAt: new Date(),
+        latitude: parsed.data.latitude ?? null,
+        longitude: parsed.data.longitude ?? null,
+        expiresAt: parsed.data.expiresInDays
+          ? new Date(Date.now() + parsed.data.expiresInDays * 24 * 60 * 60 * 1000)
+          : null,
       },
       select: { id: true, status: true, createdAt: true },
     });
