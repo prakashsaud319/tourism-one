@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, ClipboardList, Database, MapPinned, TriangleAlert } from "lucide-react";
 import type { RoleConfig, RoleSection } from "@/modules/authentication/roles";
 import { destinations } from "@/modules/destinations/data";
+import { sampleBusinesses } from "@/modules/businesses/data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { DestinationCard } from "@/components/destinations/destination-card";
 import dynamic from "next/dynamic";
-const AnalyticsChart = dynamic(() => import("./analytics-chart").then((mod) => mod.AnalyticsChart), { ssr: false, loading: () => <div className="grid h-72 place-items-center text-sm text-ink/55">Loading chart...</div> });
+const StatusChart = dynamic(() => import("./status-chart").then((mod) => mod.StatusChart), { ssr: false, loading: () => <div className="grid h-72 place-items-center text-sm text-ink/55">Loading chart...</div> });
 import { readSaved } from "@/components/destinations/save-destination-button";
 import { VerificationQueue } from "./verification-queue";
 import { MySubmissions } from "./my-submissions";
@@ -20,6 +21,7 @@ import { AuditLogViewer } from "./audit-log-viewer";
 import { BusinessProfileManager, ServicesManager } from "./business-manager";
 import { EnquiryInbox, MyEnquiries } from "./enquiries-panel";
 import { DestinationManager } from "./destination-manager";
+import { AnalyticsPanel, BusinessAnalytics } from "./analytics-panel";
 import { communityReportSchema } from "@/schemas/forms";
 
 function Overview({ config }: { config: RoleConfig }) {
@@ -39,7 +41,7 @@ function Overview({ config }: { config: RoleConfig }) {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map(({ label, value, note, icon: Icon }) => <Card key={label} className="p-5"><Icon className="h-6 w-6 text-clay" /><p className="mt-4 text-3xl font-black text-forest-900">{value}</p><h3 className="mt-1 font-bold">{label}</h3><p className="mt-1 text-sm text-ink/60">{note}</p></Card>)}
       </div>
-      {(config.role === "TOURISM_AUTHORITY" || config.role === "LOCAL_BUSINESS") && <Card className="p-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display text-2xl text-forest-900">Record readiness</h3><p className="text-sm text-ink/60">Sample versus verified records. This is not tourism statistics.</p></div><Badge tone="clay">Sample data</Badge></div><div className="mt-5"><AnalyticsChart /></div></Card>}
+      {(config.role === "TOURISM_AUTHORITY" || config.role === "LOCAL_BUSINESS") && <Card className="p-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display text-2xl text-forest-900">Record readiness</h3><p className="text-sm text-ink/60">Sample versus verified records. This is not tourism statistics.</p></div><Badge tone="clay">Sample data</Badge></div><div className="mt-5"><StatusChart data={[{ name: "Destinations", verified: 0, pending: 0, sample: destinations.length }, { name: "Businesses", verified: 0, pending: 0, sample: sampleBusinesses.length }, { name: "Reports", verified: 0, pending: 0, sample: 0 }, { name: "Enquiries", verified: 0, pending: 0, sample: 0 }]} /></div></Card>}
       <Card className="p-6"><h3 className="font-display text-2xl text-forest-900">Module map</h3><div className="mt-5 grid gap-3 md:grid-cols-2">{config.sections.slice(1).map((section) => <Link key={section.slug} href={`${config.path}/${section.slug}`} className="group rounded-xl border border-forest-900/10 p-4 hover:border-clay"><span className="flex items-center justify-between gap-3 font-bold text-forest-900">{section.label}<ArrowRight className="h-4 w-4 text-clay transition group-hover:translate-x-1" /></span><span className="mt-2 block text-sm leading-6 text-ink/62">{section.description}</span><span className="mt-3 block"><Badge tone={section.status === "Preview" ? "green" : "clay"}>{section.status}</Badge></span></Link>)}</div></Card>
     </div>
   );
@@ -118,7 +120,8 @@ export function DashboardContent({ config, section }: { config: RoleConfig; sect
       {section.slug === "my-submissions" && <MySubmissions />}
       {section.slug === "planning" && <SavedItineraries />}
       {section.slug === "destinations" && <DestinationManager />}
-      {(section.slug === "analytics") && <Card className="p-6"><h3 className="font-display text-2xl text-forest-900">Record readiness</h3><p className="mt-2 text-sm text-ink/60">Counts below describe Phase 1 sample records only, not visitor or revenue statistics.</p><div className="mt-5"><AnalyticsChart /></div></Card>}
+      {section.slug === "analytics" && config.role === "TOURISM_AUTHORITY" && <AnalyticsPanel />}
+      {section.slug === "analytics" && config.role === "LOCAL_BUSINESS" && <BusinessAnalytics />}
       {!["explore", "saved", "submit-information", "road-conditions", "destination-changes", "cultural-events", "profile", "settings", "planning", "destinations", "analytics", "verification", "my-submissions", "notifications", "audit-log", "services", "enquiries"].includes(section.slug) && (
         <EmptyState title="This module boundary is ready." text="The route, role ownership and data model are established. Live records will appear after authentication, database and verification workflows are connected; no sample activity is being presented as real." action={<Button asChild variant="outline"><Link href={config.path}>Return to overview</Link></Button>} />
       )}
