@@ -94,3 +94,36 @@ function mapRow(row: Record<string, unknown>): Destination {
     featured: sample?.featured ?? false,
   };
 }
+
+import { nearbyFromList } from "./geo";
+
+/**
+ * Nearby destinations within a radius. Uses PostGIS ST_DWithin against the
+ * geography column when the database is configured; otherwise computes
+ * haversine distances over the labelled sample set.
+ */
+export async function nearbyDestinations(latitude: number, longitude: number, radiusKm: number) {
+  if (process.env.DATABASE_URL) {
+    try {
+      const { getDb } = await import("@/services/database/client");
+      const db = await getDb();
+      if (db) {
+        const rows = await db.$queryRawUnsafe(
+          `SELECT d."id", d."name", d."slug", d."district", d."province",
+                  d."latitude"::float AS latitude, d."longitude"::float AS longitude,
+                  d."verificationStatus"::text AS "verificationStatus",
+                  ROUND((ST_Distance(d."location", ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography) / 1000)::numeric, 1)::float AS "distanceKm"
+           FROM "Destination" d
+           WHERE d."location" IS NOT NULL
+             AND ST_DWithin(d."location", ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography, $3)
+           ORDER BY "distanceKm" ASC`,
+          latitude, longitude, radiusKm * 1000,
+        );
+        return { data: rows, source: "postgis" as const };
+      }
+    } catch {
+      // fall through to labelled sample computation
+    }
+  }
+  return { data: nearbyFromList(destinations, { latitude, longitude }, radiusKm), source: "sample-haversine" as const };
+}

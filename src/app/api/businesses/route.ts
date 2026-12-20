@@ -50,3 +50,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ code: "DATABASE_UNREACHABLE", message: "The listing could not be saved because the database is unreachable." }, { status: 503 });
   }
 }
+
+import { listDirectoryBusinesses } from "@/modules/businesses/repository";
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const result = await listDirectoryBusinesses({
+    query: url.searchParams.get("q") ?? undefined,
+    category: url.searchParams.get("category") ?? undefined,
+    district: url.searchParams.get("district") ?? undefined,
+    language: url.searchParams.get("language") ?? undefined,
+    accessibility: url.searchParams.get("accessibility") ?? undefined,
+  });
+  return NextResponse.json({
+    data: result.data,
+    source: result.source,
+    note: result.source === "database-verified"
+      ? "Only verified businesses are listed publicly."
+      : "SAMPLE listings for format review; verified businesses appear here once the database is connected.",
+  });
+}
