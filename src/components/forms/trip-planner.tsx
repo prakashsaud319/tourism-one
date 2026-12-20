@@ -14,6 +14,9 @@ export function TripPlanner() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(destinations[0].slug);
+  const [lastRequest, setLastRequest] = useState<{ days: number; travellers: number; interests: string } | null>(null);
+  const [saveMessage, setSaveMessage] = useState("");
+  const [saving, setSaving] = useState(false);
   const destination = useMemo(() => getDestination(selected) ?? destinations[0], [selected]);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,12 +29,41 @@ export function TripPlanner() {
       const payload = (await response.json()) as { data?: { outline: string[]; source: string; note: string }; error?: string };
       if (!response.ok || !payload.data) throw new Error(payload.error ?? "Planner request failed");
       setResult(payload.data.outline);
+      setLastRequest({ days: parsed.data.days, travellers: parsed.data.travellers, interests: parsed.data.interests ?? "" });
+      setSaveMessage("");
       setPlanSource(payload.data.source === "gemini" ? "Gemini outline" : "Rule-based outline");
       setPlanNote(payload.data.note);
     } catch {
       setError("The planner service could not be reached. Check your connection and try again.");
     } finally {
       setBusy(false);
+    }
+  }
+  async function saveItinerary() {
+    if (!result.length || !lastRequest) return;
+    setSaving(true);
+    try {
+      const response = await fetch("/api/trip-plans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: `${destination.name} - ${lastRequest.days} day outline`,
+          destinationSlug: destination.slug,
+          days: lastRequest.days,
+          travellers: lastRequest.travellers,
+          interests: lastRequest.interests.split(",").map((item) => item.trim()).filter(Boolean),
+          outline: result,
+          source: planSource === "Gemini outline" ? "gemini" : "rule-based",
+        }),
+      });
+      const payload = await response.json();
+      if (response.ok) setSaveMessage("Itinerary saved to your account. Find it in Tourist workspace > Trip planning.");
+      else if (response.status === 401) setSaveMessage("Sign in to save this itinerary to your account.");
+      else setSaveMessage(payload.message ?? payload.error ?? "Itinerary could not be saved yet.");
+    } catch {
+      setSaveMessage("Itinerary could not be saved. Check your connection.");
+    } finally {
+      setSaving(false);
     }
   }
   return (
@@ -51,7 +83,11 @@ export function TripPlanner() {
       <Card className="p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-3xl text-forest-900">{destination.name}</h2><p className="mt-1 text-sm text-ink/60">{destination.district} · {destination.province}</p></div><Badge tone="sand">Sample destination data</Badge></div>
         <div className="mt-6 grid gap-3 sm:grid-cols-2"><p className="flex gap-2 rounded-xl bg-forest-50 p-4 text-sm leading-6"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-forest-700" />{destination.bestSeason}</p><p className="flex gap-2 rounded-xl bg-sand p-4 text-sm leading-6"><Users className="mt-0.5 h-5 w-5 shrink-0 text-clay" />{destination.accessNote}</p></div>
-        {result.length ? <><div className="mt-6 flex flex-wrap items-center gap-3"><Badge tone="green">{planSource}</Badge><p className="text-sm text-ink/60">{planNote}</p></div><ol className="mt-4 space-y-3">{result.map((item) => <li key={item} className="rounded-xl border border-forest-900/10 p-4 text-sm leading-6">{item}</li>)}</ol></> : <div className="mt-6 rounded-xl border border-dashed border-forest-900/25 p-8 text-center text-sm leading-6 text-ink/65">Choose a destination and generate an outline. Always verify transport, weather, permits and opening arrangements with current local sources.</div>}
+        {result.length ? <><div className="mt-6 flex flex-wrap items-center gap-3"><Badge tone="green">{planSource}</Badge><p className="text-sm text-ink/60">{planNote}</p></div><ol className="mt-4 space-y-3">{result.map((item) => <li key={item} className="rounded-xl border border-forest-900/10 p-4 text-sm leading-6">{item}</li>)}</ol>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <Button onClick={saveItinerary} disabled={saving}>{saving ? "Saving..." : "Save this itinerary"}</Button>
+          {saveMessage && <p role="status" className="text-sm font-semibold text-ink/65">{saveMessage}</p>}
+        </div></> : <div className="mt-6 rounded-xl border border-dashed border-forest-900/25 p-8 text-center text-sm leading-6 text-ink/65">Choose a destination and generate an outline. Always verify transport, weather, permits and opening arrangements with current local sources.</div>}
       </Card>
     </div>
   );

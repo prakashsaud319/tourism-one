@@ -14,6 +14,7 @@ const AnalyticsChart = dynamic(() => import("./analytics-chart").then((mod) => m
 import { readSaved } from "@/components/destinations/save-destination-button";
 import { VerificationQueue } from "./verification-queue";
 import { MySubmissions } from "./my-submissions";
+import { AccountSavedPlaces, SavedItineraries } from "./account-library";
 import { communityReportSchema } from "@/schemas/forms";
 
 function Overview({ config }: { config: RoleConfig }) {
@@ -99,12 +100,12 @@ export function DashboardContent({ config, section }: { config: RoleConfig; sect
         <div><Badge tone={section.status === "Preview" ? "green" : "clay"}>{section.status}</Badge><h2 className="mt-3 font-display text-4xl text-forest-900">{section.label}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">{section.description}</p></div>
       </div>
       {section.slug === "explore" && <div className="grid gap-6 md:grid-cols-2">{destinations.slice(0, 4).map((destination) => <DestinationCard key={destination.id} destination={destination} />)}</div>}
-      {section.slug === "saved" && <SavedDestinations />}
+      {section.slug === "saved" && <><AccountSavedPlaces /><SavedDestinations /></>}
       {["submit-information", "road-conditions", "destination-changes", "cultural-events"].includes(section.slug) && <ReportForm section={section} />}
       {["profile", "settings"].includes(section.slug) && <ProfileForm config={config} />}
       {section.slug === "verification" && <VerificationQueue />}
       {section.slug === "my-submissions" && <MySubmissions />}
-      {section.slug === "planning" && <EmptyState title="Start with a structured trip outline." text="The public planner creates a transparent rule-based outline now; Gemini generation connects in Phase 2." action={<Button asChild><Link href="/ai-trip-planner">Open trip planner</Link></Button>} />}
+      {section.slug === "planning" && <SavedItineraries />}
       {section.slug === "destinations" && <Card className="overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-forest-50 text-forest-900"><tr><th className="p-4">Destination</th><th className="p-4">District</th><th className="p-4">Status</th><th className="p-4">Updated</th></tr></thead><tbody>{destinations.map((d) => <tr key={d.id} className="border-t border-forest-900/10"><td className="p-4 font-bold"><Link className="hover:text-clay" href={`/destinations/${d.slug}`}>{d.name}</Link></td><td className="p-4">{d.district}</td><td className="p-4"><Badge tone="clay">{d.verificationStatus}</Badge></td><td className="p-4">{d.lastUpdated}</td></tr>)}</tbody></table></div></Card>}
       {(section.slug === "analytics") && <Card className="p-6"><h3 className="font-display text-2xl text-forest-900">Record readiness</h3><p className="mt-2 text-sm text-ink/60">Counts below describe Phase 1 sample records only, not visitor or revenue statistics.</p><div className="mt-5"><AnalyticsChart /></div></Card>}
       {!["explore", "saved", "submit-information", "road-conditions", "destination-changes", "cultural-events", "profile", "settings", "planning", "destinations", "analytics", "verification", "my-submissions"].includes(section.slug) && (

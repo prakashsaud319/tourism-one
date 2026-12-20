@@ -38,3 +38,13 @@ export const businessSubmissionSchema = z.object({
   accessibility: z.string().trim().max(500).optional().default(""),
   languages: z.string().trim().max(300).optional().default(""),
 });
+
+export const tripPlanSaveSchema = z.object({
+  title: z.string().trim().min(2).max(160),
+  destinationSlug: z.string().trim().max(120).optional().default(""),
+  days: z.number().int().min(1).max(30),
+  travellers: z.number().int().min(1).max(50),
+  interests: z.array(z.string().trim().min(1).max(60)).max(12).default([]),
+  outline: z.array(z.string().trim().min(1).max(2000)).min(1).max(40),
+  source: z.enum(["gemini", "rule-based"]),
+});

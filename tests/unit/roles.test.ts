@@ -24,3 +24,17 @@ describe("role claims", () => {
     expect(verificationDecisionSchema.safeParse({ targetType: "user", targetId: "x", decision: "APPROVE" }).success).toBe(false);
   });
 });
+
+import { tripPlanSaveSchema } from "@/schemas/forms";
+describe("itinerary saving", () => {
+  it("accepts a generated outline payload", () => {
+    expect(tripPlanSaveSchema.safeParse({
+      title: "Khaptad - 3 day outline", destinationSlug: "khaptad-national-park",
+      days: 3, travellers: 2, interests: ["nature"], outline: ["Day 1: arrive"], source: "rule-based",
+    }).success).toBe(true);
+  });
+  it("rejects empty outlines and unknown sources", () => {
+    expect(tripPlanSaveSchema.safeParse({ title: "X trip", days: 3, travellers: 2, outline: [], source: "rule-based" }).success).toBe(false);
+    expect(tripPlanSaveSchema.safeParse({ title: "X trip", days: 3, travellers: 2, outline: ["Day 1"], source: "magic" }).success).toBe(false);
+  });
+});
