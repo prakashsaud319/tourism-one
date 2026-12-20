@@ -26,9 +26,23 @@ export async function GET(request: Request) {
         ]);
       database = { destinations, businesses, reports, pendingReports, pendingSubmissions: submissions, pendingEvents: events, pendingCorrections: corrections, verificationDecisions: decisions };
     } catch (error: any) {
+      const message = String(error?.message ?? "").toLowerCase();
+      const kind = message.includes("authentication") || message.includes("password")
+        ? "authentication"
+        : message.includes("reach") || message.includes("connect")
+          ? "unreachable"
+          : message.includes("invalid") || message.includes("url")
+            ? "invalid-connection-string"
+            : message.includes("tenant") || message.includes("user")
+              ? "user-or-tenant"
+              : message.includes("timeout")
+                ? "timeout"
+                : "other";
       database = {
         error: "database query failed",
         code: typeof error?.code === "string" ? error.code : "unknown",
+        kind,
+        name: typeof error?.name === "string" ? error.name : "unknown",
       };
     }
   }
