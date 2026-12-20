@@ -15,6 +15,8 @@ import { readSaved } from "@/components/destinations/save-destination-button";
 import { VerificationQueue } from "./verification-queue";
 import { MySubmissions } from "./my-submissions";
 import { AccountSavedPlaces, SavedItineraries } from "./account-library";
+import { NotificationsPanel } from "./notifications-panel";
+import { AuditLogViewer } from "./audit-log-viewer";
 import { communityReportSchema } from "@/schemas/forms";
 
 function Overview({ config }: { config: RoleConfig }) {
@@ -104,11 +106,13 @@ export function DashboardContent({ config, section }: { config: RoleConfig; sect
       {["submit-information", "road-conditions", "destination-changes", "cultural-events"].includes(section.slug) && <ReportForm section={section} />}
       {["profile", "settings"].includes(section.slug) && <ProfileForm config={config} />}
       {section.slug === "verification" && <VerificationQueue />}
+      {section.slug === "notifications" && <NotificationsPanel />}
+      {section.slug === "audit-log" && <AuditLogViewer />}
       {section.slug === "my-submissions" && <MySubmissions />}
       {section.slug === "planning" && <SavedItineraries />}
       {section.slug === "destinations" && <Card className="overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-forest-50 text-forest-900"><tr><th className="p-4">Destination</th><th className="p-4">District</th><th className="p-4">Status</th><th className="p-4">Updated</th></tr></thead><tbody>{destinations.map((d) => <tr key={d.id} className="border-t border-forest-900/10"><td className="p-4 font-bold"><Link className="hover:text-clay" href={`/destinations/${d.slug}`}>{d.name}</Link></td><td className="p-4">{d.district}</td><td className="p-4"><Badge tone="clay">{d.verificationStatus}</Badge></td><td className="p-4">{d.lastUpdated}</td></tr>)}</tbody></table></div></Card>}
       {(section.slug === "analytics") && <Card className="p-6"><h3 className="font-display text-2xl text-forest-900">Record readiness</h3><p className="mt-2 text-sm text-ink/60">Counts below describe Phase 1 sample records only, not visitor or revenue statistics.</p><div className="mt-5"><AnalyticsChart /></div></Card>}
-      {!["explore", "saved", "submit-information", "road-conditions", "destination-changes", "cultural-events", "profile", "settings", "planning", "destinations", "analytics", "verification", "my-submissions"].includes(section.slug) && (
+      {!["explore", "saved", "submit-information", "road-conditions", "destination-changes", "cultural-events", "profile", "settings", "planning", "destinations", "analytics", "verification", "my-submissions", "notifications", "audit-log"].includes(section.slug) && (
         <EmptyState title="This module boundary is ready." text="The route, role ownership and data model are established. Live records will appear after authentication, database and verification workflows are connected; no sample activity is being presented as real." action={<Button asChild variant="outline"><Link href={config.path}>Return to overview</Link></Button>} />
       )}
       <div className="flex gap-3 rounded-xl2 border border-gold/40 bg-[#fff8e8] p-5 text-sm leading-6 text-[#6b5320]"><TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" /><p><strong>Phase 1 status:</strong> this workspace is a development preview. Role enforcement activates with Supabase Auth; records persist after PostgreSQL/PostGIS is connected.</p></div>

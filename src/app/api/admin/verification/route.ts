@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { verificationDecisionSchema } from "@/schemas/forms";
 import { getSessionUser, syncUserRecord } from "@/modules/authentication/session";
 import { getDb } from "@/services/database/client";
+import { decisionNotification, notify } from "@/modules/notifications/notify";
 
 async function requireAuthority() {
   const user = await getSessionUser();
@@ -52,15 +53,21 @@ export async function POST(request: Request) {
     const result = await db.$transaction(async (tx: Record<string, any>) => {
       let previousStatus: string | null = null;
       let newStatus: string;
+      let notifyUserId: string | null = null;
+      let subject = "submission";
       if (targetType === "report") {
-        const row = await tx.communityReport.findUnique({ where: { id: targetId }, select: { status: true } });
+        const row = await tx.communityReport.findUnique({ where: { id: targetId }, select: { status: true, reporterId: true, title: true } });
+        notifyUserId = row?.reporterId ?? null;
+        subject = row ? `Report "${row.title}"` : "report";
         if (!row) throw new Error("NOT_FOUND");
         previousStatus = row.status;
         newStatus = decision === "APPROVE" ? "APPROVED" : decision === "REJECT" ? "REJECTED" : "NEEDS_EVIDENCE";
         await tx.communityReport.update({ where: { id: targetId }, data: { status: newStatus } });
       } else {
         const model = targetType === "business" ? tx.business : tx.destination;
-        const row = await model.findUnique({ where: { id: targetId }, select: { verificationStatus: true } });
+        const row = await model.findUnique({ where: { id: targetId }, select: { verificationStatus: true, name: true, ...(targetType === "business" ? { ownerId: true } : {}) } });
+        notifyUserId = targetType === "business" ? (row?.ownerId ?? null) : null;
+        subject = row ? `${targetType === "business" ? "Listing" : "Destination"} "${row.name}"` : targetType;
         if (!row) throw new Error("NOT_FOUND");
         previousStatus = row.verificationStatus;
         newStatus = decision === "APPROVE" ? "VERIFIED" : decision === "REJECT" ? "REJECTED" : "NEEDS_REVIEW";
@@ -92,6 +99,16 @@ export async function POST(request: Request) {
           metadata: { previousStatus, newStatus, notes },
         },
       });
+      if (notifyUserId) {
+        const note = decisionNotification(decision, subject);
+        await notify(tx, {
+          userId: notifyUserId,
+          type: `verification.${decision.toLowerCase()}`,
+          title: note.title,
+          body: notes ? `${note.body} Reviewer note: ${notes}` : note.body,
+          href: targetType === "report" ? "/community/my-submissions" : targetType === "business" ? "/business/profile" : undefined,
+        });
+      }
       return { previousStatus, newStatus };
     });
     return NextResponse.json({ data: result, message: "Decision recorded with audit trail." });

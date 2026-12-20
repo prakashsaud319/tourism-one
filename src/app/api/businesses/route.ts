@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { businessSubmissionSchema } from "@/schemas/forms";
 import { getSessionUser, syncUserRecord } from "@/modules/authentication/session";
 import { getDb } from "@/services/database/client";
+import { notifyAuthorities } from "@/modules/notifications/notify";
 
 function slugify(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
@@ -45,6 +46,12 @@ export async function POST(request: Request) {
       },
       select: { id: true, slug: true, verificationStatus: true },
     });
+    await notifyAuthorities(db, {
+      type: "business.submitted",
+      title: "New business listing to verify",
+      body: `"${parsed.data.name}" (${parsed.data.district}) is waiting in the verification queue.`,
+      href: "/admin/verification",
+    }).catch(() => undefined);
     return NextResponse.json({ data: business, message: "Listing submitted for verification." }, { status: 201 });
   } catch {
     return NextResponse.json({ code: "DATABASE_UNREACHABLE", message: "The listing could not be saved because the database is unreachable." }, { status: 503 });

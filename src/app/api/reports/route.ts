@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { communityReportSchema } from "@/schemas/forms";
 import { getSessionUser, syncUserRecord } from "@/modules/authentication/session";
 import { getDb } from "@/services/database/client";
+import { notifyAuthorities } from "@/modules/notifications/notify";
 
 const typeMap = {
   "destination-info": "DESTINATION_INFO",
@@ -42,6 +43,12 @@ export async function POST(request: Request) {
       },
       select: { id: true, status: true, createdAt: true },
     });
+    await notifyAuthorities(db, {
+      type: "report.submitted",
+      title: "New community report to review",
+      body: `"${parsed.data.title}" (${parsed.data.location}) is waiting in the verification queue.`,
+      href: "/admin/verification",
+    }).catch(() => undefined);
     return NextResponse.json({ data: report, message: "Report submitted for verification." }, { status: 201 });
   } catch {
     return NextResponse.json({ code: "DATABASE_UNREACHABLE", message: "The report could not be saved because the database is unreachable." }, { status: 503 });

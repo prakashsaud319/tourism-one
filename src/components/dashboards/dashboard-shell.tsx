@@ -3,13 +3,17 @@ import { ArrowLeft, ShieldCheck } from "lucide-react";
 import type { RoleConfig } from "@/modules/authentication/roles";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { NotificationBell } from "./notifications-panel";
 export function DashboardShell({ config, activeSlug, children }: { config: RoleConfig; activeSlug: string; children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#f3efe5]">
       <div className="border-b border-forest-900/10 bg-forest-900 text-cream">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-cream/80 hover:text-white"><ArrowLeft className="h-4 w-4" /> TOURISM ONE</Link>
-          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-gold"><ShieldCheck className="h-4 w-4" /> Development preview · authentication not connected</span>
+          <span className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-gold"><ShieldCheck className="h-4 w-4" /> Development preview</span>
+            <NotificationBell href={`${config.path}/notifications`} />
+          </span>
         </div>
       </div>
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[280px_1fr] lg:px-8 lg:py-10">
