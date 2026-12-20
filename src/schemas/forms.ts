@@ -48,3 +48,11 @@ export const tripPlanSaveSchema = z.object({
   outline: z.array(z.string().trim().min(1).max(2000)).min(1).max(40),
   source: z.enum(["gemini", "rule-based"]),
 });
+
+export const businessServiceSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  description: z.string().trim().max(1000).optional().default(""),
+  priceAmount: z.number().min(0).max(10000000).optional(),
+  capacity: z.number().int().min(1).max(10000).optional(),
+  isActive: z.boolean().optional(),
+});
