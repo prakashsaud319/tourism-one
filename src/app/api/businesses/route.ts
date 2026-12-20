@@ -69,8 +69,12 @@ export async function GET(request: Request) {
     language: url.searchParams.get("language") ?? undefined,
     accessibility: url.searchParams.get("accessibility") ?? undefined,
   });
+  const pageSize = Math.min(Math.max(Number(url.searchParams.get("pageSize") ?? 12) || 12, 1), 60);
+  const pages = Math.max(1, Math.ceil(result.data.length / pageSize));
+  const page = Math.min(Math.max(Number(url.searchParams.get("page") ?? 1) || 1, 1), pages);
   return NextResponse.json({
-    data: result.data,
+    data: result.data.slice((page - 1) * pageSize, page * pageSize),
+    meta: { total: result.data.length, page, pageSize, pages },
     source: result.source,
     note: result.source === "database-verified"
       ? "Only verified businesses are listed publicly."

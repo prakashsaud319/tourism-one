@@ -88,7 +88,7 @@ export function BusinessDirectory() {
                 <Badge tone="sand">{business.category}</Badge>
                 <Badge tone={business.verificationStatus === "VERIFIED" ? "green" : "clay"}>{business.verificationStatus}</Badge>
               </div>
-              <h3 className="mt-4 text-xl font-black text-forest-900">{business.name}</h3>
+              <h3 className="mt-4 text-xl font-black text-forest-900"><Link href={`/local-connect/${business.slug}`} className="hover:underline">{business.name}</Link></h3>
               <p className="mt-1 flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-clay">
                 <MapPin className="h-3.5 w-3.5" /> {business.district}, {business.province}
               </p>

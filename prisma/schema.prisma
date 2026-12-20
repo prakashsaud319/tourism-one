@@ -88,8 +88,19 @@ enum ReportType {
 
 enum EnquiryStatus {
   NEW
+  VIEWED
   REPLIED
+  RESOLVED
   CLOSED
+}
+
+enum BusinessWorkflowStatus {
+  DRAFT
+  PENDING_REVIEW
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
 }
 
 enum ReportStatus {
@@ -118,6 +129,7 @@ model User {
   auditLogs      AuditLog[]
   verifications  VerificationRecord[] @relation("VerificationReviewer")
   reviews        DestinationReview[]
+  businessReviews BusinessReview[]
   submissions    DestinationSubmission[]
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
@@ -258,8 +270,14 @@ model Business {
   location           Unsupported("geography(Point, 4326)")?
   accessibility      String[]            @default([])
   languages          String[]            @default([])
+  municipality       String?
+  ward               String?
+  ownerContactName   String?
+  operatingHours     String?
+  workflowStatus     BusinessWorkflowStatus @default(PENDING_REVIEW)
   verificationStatus VerificationStatus  @default(PENDING)
   services           BusinessService[]
+  reviews            BusinessReview[]
   evidence           BusinessEvidence[]
   enquiries          Enquiry[]
   verifications      VerificationRecord[]
@@ -521,4 +539,21 @@ model AIUsageLog {
   createdAt    DateTime @default(now())
 
   @@index([endpoint, createdAt])
+}
+
+model BusinessReview {
+  id         String       @id @default(cuid())
+  businessId String
+  business   Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating     Int
+  body       String
+  status     ReviewStatus @default(PENDING)
+  reported   Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([businessId, userId])
+  @@index([businessId, status, createdAt])
 }

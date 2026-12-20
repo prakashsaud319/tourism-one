@@ -7,6 +7,7 @@ import {
 import { clientKey, rateLimit } from "@/modules/ai/rate-limit";
 import { aiChatSchema } from "@/schemas/forms";
 import { getDb } from "@/services/database/client";
+import { sampleBusinesses } from "@/modules/businesses/data";
 
 /**
  * Retrieval-grounded assistant: parse preferences, retrieve real destination
@@ -106,6 +107,19 @@ export async function POST(request: Request) {
       recommendations,
       itinerary,
       selectedSlugs: selected.map((d) => d.slug),
+      businesses: /homestay|hotel|restaurant|guide|accommodation|stay|food|transport|agency/.test(lower)
+        ? sampleBusinesses
+            .filter((b) =>
+              (!prefs.province || b.province === prefs.province) &&
+              (!prefs.destinationSlug || b.destinationSlug === prefs.destinationSlug ||
+                recommendations.some((r) => r.slug === b.destinationSlug)))
+            .map((b) => ({
+              name: b.name, slug: b.slug, category: b.category, district: b.district,
+              province: b.province, verificationStatus: b.verificationStatus,
+              profilePath: `/local-connect/${b.slug}`,
+              note: "Sample listing; availability and prices are not held and are never invented.",
+            }))
+        : [],
       reliabilityNote: "Recommendations come from held destination records with their verification status shown. Prices, availability, opening hours and road conditions are not held and are never invented.",
     },
   });
