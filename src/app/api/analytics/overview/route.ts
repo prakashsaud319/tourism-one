@@ -25,8 +25,11 @@ export async function GET(request: Request) {
           db.verificationRecord.count(),
         ]);
       database = { destinations, businesses, reports, pendingReports, pendingSubmissions: submissions, pendingEvents: events, pendingCorrections: corrections, verificationDecisions: decisions };
-    } catch {
-      database = null;
+    } catch (error: any) {
+      database = {
+        error: "database query failed",
+        code: typeof error?.code === "string" ? error.code : "unknown",
+      };
     }
   }
   return NextResponse.json({
