@@ -209,3 +209,33 @@ export const savedCollectionSchema = z.object({
   slug: z.string().min(1),
   collection: z.string().trim().min(1).max(60),
 });
+
+export const aiChatSchema = z.object({
+  message: z.string().trim().min(1).max(2000),
+  preferences: z.object({
+    startLocation: z.string().max(120).optional(),
+    province: z.string().max(80).optional(),
+    destinationSlug: z.string().max(120).optional(),
+    days: z.number().int().min(1).max(30).optional(),
+    travellers: z.number().int().min(1).max(50).optional(),
+    budgetNpr: z.number().int().min(0).max(100_000_000).optional(),
+    interests: z.array(z.string().max(40)).max(12).default([]),
+    month: z.number().int().min(1).max(12).optional(),
+    accessibility: z.boolean().default(false),
+    family: z.boolean().default(false),
+    cheaper: z.boolean().default(false),
+  }).optional(),
+  selectedSlugs: z.array(z.string().max(120)).max(10).default([]),
+});
+
+export const aiBudgetSchema = z.object({
+  travellers: z.number().int().min(1).max(50).default(1),
+  days: z.number().int().min(1).max(30).default(1),
+  items: z.array(z.object({
+    category: z.string().min(1).max(60),
+    label: z.string().min(1).max(160),
+    minNpr: z.number().min(0).max(100_000_000).optional(),
+    maxNpr: z.number().min(0).max(100_000_000).optional(),
+    source: z.enum(["user-estimate", "business-provided", "confirmed"]),
+  })).max(50).default([]),
+});
