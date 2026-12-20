@@ -25,7 +25,7 @@ export async function GET() {
     db.business.findMany({
       where: { verificationStatus: { in: ["PENDING", "NEEDS_REVIEW"] } },
       orderBy: { createdAt: "asc" },
-      select: { id: true, name: true, description: true, district: true, province: true, verificationStatus: true, createdAt: true },
+      select: { id: true, name: true, description: true, district: true, province: true, verificationStatus: true, createdAt: true, _count: { select: { evidence: true } } },
     }),
     db.destination.findMany({
       where: { verificationStatus: { in: ["PENDING", "NEEDS_REVIEW", "SAMPLE"] } },

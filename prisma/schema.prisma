@@ -175,6 +175,7 @@ model Business {
   languages          String[]            @default([])
   verificationStatus VerificationStatus  @default(PENDING)
   services           BusinessService[]
+  evidence           BusinessEvidence[]
   enquiries          Enquiry[]
   verifications      VerificationRecord[]
   createdAt          DateTime            @default(now())
@@ -333,4 +334,29 @@ model Enquiry {
 
   @@index([businessId, status, createdAt])
   @@index([senderId, createdAt])
+}
+
+enum EvidenceType {
+  BUSINESS_REGISTRATION
+  TAX_DOCUMENT
+  OWNER_ID
+  PROPERTY_PHOTO
+  LICENCE
+  OTHER
+}
+
+model BusinessEvidence {
+  id           String       @id @default(cuid())
+  businessId   String
+  business     Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  ownerId      String
+  documentType EvidenceType
+  fileName     String
+  storagePath  String       @unique
+  mimeType     String
+  sizeBytes    Int
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([businessId, documentType])
 }

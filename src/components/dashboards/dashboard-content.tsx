@@ -19,6 +19,7 @@ import { AccountSavedPlaces, SavedItineraries } from "./account-library";
 import { NotificationsPanel } from "./notifications-panel";
 import { AuditLogViewer } from "./audit-log-viewer";
 import { BusinessProfileManager, ServicesManager } from "./business-manager";
+import { EvidenceUploader } from "./evidence-uploader";
 import { EnquiryInbox, MyEnquiries } from "./enquiries-panel";
 import { DestinationManager } from "./destination-manager";
 import { AnalyticsPanel, BusinessAnalytics } from "./analytics-panel";
@@ -116,7 +117,7 @@ export function DashboardContent({ config, section }: { config: RoleConfig; sect
       {section.slug === "explore" && <div className="grid gap-6 md:grid-cols-2">{destinations.slice(0, 4).map((destination) => <DestinationCard key={destination.id} destination={destination} />)}</div>}
       {section.slug === "saved" && <><AccountSavedPlaces /><SavedDestinations /></>}
       {["submit-information", "road-conditions", "destination-changes", "cultural-events"].includes(section.slug) && <ReportForm section={section} />}
-      {section.slug === "profile" && config.role === "LOCAL_BUSINESS" && <BusinessProfileManager />}
+      {section.slug === "profile" && config.role === "LOCAL_BUSINESS" && <><BusinessProfileManager /><EvidenceUploader /></>}
       {section.slug === "services" && <ServicesManager />}
       {section.slug === "enquiries" && config.role === "LOCAL_BUSINESS" && <EnquiryInbox />}
       {section.slug === "enquiries" && config.role === "TOURIST" && <MyEnquiries />}

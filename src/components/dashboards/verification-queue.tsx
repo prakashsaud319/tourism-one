@@ -29,7 +29,7 @@ export function VerificationQueue() {
         rows.map((r) => ({ id: r.id, title: title(r), detail: detail(r), meta: meta(r), status: status(r) }));
       setQueue({
         reports: map(payload.data.reports, (r) => r.title, (r) => r.details, (r) => `${r.type} · ${r.locationLabel}`, (r) => r.status),
-        businesses: map(payload.data.businesses, (r) => r.name, (r) => r.description, (r) => `${r.district}, ${r.province}`, (r) => r.verificationStatus),
+        businesses: map(payload.data.businesses, (r) => r.name, (r) => r.description, (r) => `${r.district}, ${r.province} · ${r._count?.evidence ?? 0} evidence file(s)`, (r) => r.verificationStatus),
         destinations: map(payload.data.destinations, (r) => r.name, (r) => r.source, (r) => `${r.district}, ${r.province}`, (r) => r.verificationStatus),
       });
       setMessage("");

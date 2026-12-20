@@ -91,3 +91,16 @@ export const destinationImageSchema = z.object({
   licence: z.string().trim().min(2).max(300),
   isPrimary: z.boolean().optional().default(false),
 });
+
+export const EVIDENCE_TYPES = [
+  "BUSINESS_REGISTRATION", "TAX_DOCUMENT", "OWNER_ID", "PROPERTY_PHOTO", "LICENCE", "OTHER",
+] as const;
+export const EVIDENCE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
+export const EVIDENCE_MAX_BYTES = 10 * 1024 * 1024;
+export const evidenceSchema = z.object({
+  documentType: z.enum(EVIDENCE_TYPES),
+  fileName: z.string().trim().min(1).max(255),
+  storagePath: z.string().trim().min(3).max(500),
+  mimeType: z.enum(EVIDENCE_MIME_TYPES),
+  sizeBytes: z.number().int().positive().max(EVIDENCE_MAX_BYTES),
+});

@@ -48,3 +48,22 @@ describe("map clustering", () => {
     expect(ids).toEqual(["badimalika", "khaptad", "pokhara"]);
   });
 });
+
+import { evidenceSchema } from "@/schemas/forms";
+describe("business evidence", () => {
+  const base = {
+    documentType: "BUSINESS_REGISTRATION",
+    fileName: "registration.pdf",
+    storagePath: "user-1/biz-1/registration.pdf",
+    mimeType: "application/pdf",
+    sizeBytes: 2048,
+  };
+  it("accepts valid evidence metadata", () => {
+    expect(evidenceSchema.safeParse(base).success).toBe(true);
+  });
+  it("rejects oversized files, wrong types and unknown document types", () => {
+    expect(evidenceSchema.safeParse({ ...base, sizeBytes: 11 * 1024 * 1024 }).success).toBe(false);
+    expect(evidenceSchema.safeParse({ ...base, mimeType: "application/zip" }).success).toBe(false);
+    expect(evidenceSchema.safeParse({ ...base, documentType: "PASSPORT" }).success).toBe(false);
+  });
+});
