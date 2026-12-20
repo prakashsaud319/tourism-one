@@ -27,3 +27,24 @@ describe("licensed media", () => {
     expect(destinationImageSchema.safeParse({ ...base, url: "not-a-url", credit: "X Y", licence: "CC BY" }).success).toBe(false);
   });
 });
+
+import { clusterPoints } from "@/modules/map/cluster";
+describe("map clustering", () => {
+  const points = [
+    { id: "khaptad", latitude: 29.3833, longitude: 81.1667 },
+    { id: "badimalika", latitude: 29.35, longitude: 81.43 },
+    { id: "pokhara", latitude: 28.2096, longitude: 83.9856 },
+  ];
+  it("clusters nearby points at low zoom and separates them at high zoom", () => {
+    const low = clusterPoints(points, 7);
+    expect(low.some((c) => c.isCluster && c.points.length === 2)).toBe(true);
+    expect(low).toHaveLength(2);
+    const high = clusterPoints(points, 12);
+    expect(high).toHaveLength(3);
+    expect(high.every((c) => !c.isCluster)).toBe(true);
+  });
+  it("keeps every point exactly once", () => {
+    const ids = clusterPoints(points, 7).flatMap((c) => c.points.map((p) => p.id)).sort();
+    expect(ids).toEqual(["badimalika", "khaptad", "pokhara"]);
+  });
+});
