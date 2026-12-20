@@ -2,9 +2,9 @@
 
 **One Platform. Every Destination. Smarter Journeys.**
 
-TOURISM ONE is a Nepal-first intelligent tourism coordination platform connecting tourists, local tourism businesses, communities and tourism authorities. This repository contains the Phase 1 foundation: a working public website, four role workspace foundations, a shared design system, API boundaries and a PostgreSQL/PostGIS-ready database design.
+TOURISM ONE is a Nepal-first intelligent tourism coordination platform connecting tourists, local tourism businesses, communities and tourism authorities. This repository contains Phase 1 plus the Phase 2 slices: a working public website, four role workspaces, verification workflow, GIS nearby search, Local Connect directory with enquiries, notifications, Nepali (EN/NE) interface, offline destination pages, licensed-media gallery, map clustering/layers, business evidence upload, itinerary sharing with constraint checks, and a data-quality dashboard. See `docs/DELIVERY_REPORT.md` for the full slice list and honest verification status.
 
-> Phase 1 honesty rule: destination and business records in the interface are labelled `SAMPLE`. Authentication, database persistence and Gemini generation are integration boundaries, not live services, until their credentials and adapters are configured.
+> Honesty rule: destination and business records are labelled `SAMPLE` until field-verified; no official tourism statistics are invented. Live database/Auth/Gemini behaviour activates when the corresponding credentials are configured (see `docs/SUPABASE_SETUP.md`).
 
 ## Technology
 
