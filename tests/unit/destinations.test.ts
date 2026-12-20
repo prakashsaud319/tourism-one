@@ -4,8 +4,8 @@ import { communityReportSchema, tripPlanSchema } from "@/schemas/forms";
 import { canAccessRole, roleConfigs } from "@/modules/authentication/roles";
 
 describe("destination discovery", () => {
-  it("contains the seven Phase 1 Nepal destinations", () => {
-    expect(destinations).toHaveLength(7);
+  it("contains the seven Phase 1 destinations plus the Nepal-wide catalogue", () => {
+    expect(destinations).toHaveLength(52);
     expect(destinations.every((item) => item.verificationStatus === "SAMPLE")).toBe(true);
   });
   it("searches by district and experience", () => {
@@ -13,7 +13,7 @@ describe("destination discovery", () => {
     expect(searchDestinations("pilgrimage").length).toBeGreaterThan(0);
   });
   it("filters by category and returns an empty state result", () => {
-    expect(searchDestinations("", "Lake")).toHaveLength(1);
+    expect(searchDestinations("", "Lake")).toHaveLength(5);
     expect(searchDestinations("no-such-place")).toEqual([]);
   });
 });
@@ -29,5 +29,17 @@ describe("validation and roles", () => {
     expect(Object.keys(roleConfigs)).toEqual(["tourist", "business", "community", "admin"]);
     expect(canAccessRole(null, "TOURIST", true)).toBe(true);
     expect(canAccessRole(null, "TOURIST", false)).toBe(false);
+  });
+});
+
+describe("Nepal-wide catalogue", () => {
+  it("covers all seven provinces with a credited photo per destination", () => {
+    const provinces = new Set(destinations.map((d) => d.province));
+    expect(provinces).toEqual(new Set([
+      "Koshi", "Madhesh", "Bagmati", "Gandaki", "Lumbini", "Karnali", "Sudurpashchim",
+    ]));
+    expect(destinations.every((d) => d.imageUrl.startsWith("https://"))).toBe(true);
+    expect(destinations.every((d) => d.imageSource.length > 10)).toBe(true);
+    expect(new Set(destinations.map((d) => d.slug)).size).toBe(destinations.length);
   });
 });
