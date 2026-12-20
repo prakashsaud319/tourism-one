@@ -16,6 +16,10 @@ export async function POST(request: Request) {
   const parsed = communityReportSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Validation failed.", issues: parsed.error.issues }, { status: 400 });
 
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json({ error: "Sign in as a community member to submit a report." }, { status: 401 });
+  }
   const db = await getDb();
   if (!db) {
     return NextResponse.json({
@@ -23,13 +27,12 @@ export async function POST(request: Request) {
       message: "Validation passed, but the report was not saved because the database connection is not configured yet.",
     }, { status: 503 });
   }
-  const user = await getSessionUser();
-  let reporterId: string | null = null;
-  if (user) {
-    await syncUserRecord(user);
-    const row = await db.user.findUnique({ where: { authProviderId: user.id }, select: { id: true } });
-    reporterId = row?.id ?? null;
+  await syncUserRecord(user);
+  const row = await db.user.findUnique({ where: { authProviderId: user.id }, select: { id: true, accountStatus: true } });
+  if (row && (row.accountStatus === "SUSPENDED" || row.accountStatus === "REJECTED")) {
+    return NextResponse.json({ error: "This account cannot submit reports." }, { status: 403 });
   }
+  const reporterId: string | null = row?.id ?? null;
   try {
     const report = await db.communityReport.create({
       data: {
