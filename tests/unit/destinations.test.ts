@@ -5,7 +5,7 @@ import { canAccessRole, roleConfigs } from "@/modules/authentication/roles";
 
 describe("destination discovery", () => {
   it("contains the seven Phase 1 destinations plus the Nepal-wide catalogue", () => {
-    expect(destinations).toHaveLength(52);
+    expect(destinations).toHaveLength(70);
     expect(destinations.every((item) => item.verificationStatus === "SAMPLE")).toBe(true);
   });
   it("searches by district and experience", () => {

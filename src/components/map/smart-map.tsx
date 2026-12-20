@@ -2,7 +2,7 @@
 import "leaflet/dist/leaflet.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Layers, MapPin, Store } from "lucide-react";
+import { Layers, LocateFixed, MapPin, Maximize, Navigation, Search, Store } from "lucide-react";
 import { destinations } from "@/modules/destinations/data";
 import { clusterPoints } from "@/modules/map/cluster";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 interface NearbyResult { slug: string; name: string; district: string; distanceKm: number; verificationStatus: string }
 interface MapFeature {
   id: string; kind: "destination" | "business"; name: string; slug: string;
-  category: string; district: string; latitude: number; longitude: number;
+  category: string; district: string; province: string; latitude: number; longitude: number;
   verificationStatus: string; coordinateSource: string;
 }
 
@@ -40,9 +40,17 @@ type BasemapKey = keyof typeof BASEMAPS;
 
 const fallbackFeatures: MapFeature[] = destinations.map((d) => ({
   id: d.id, kind: "destination", name: d.name, slug: d.slug, category: d.category,
-  district: d.district, latitude: d.latitude, longitude: d.longitude,
+  district: d.district, province: d.province, latitude: d.latitude, longitude: d.longitude,
   verificationStatus: d.verificationStatus, coordinateSource: "destination record",
 }));
+
+function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number) {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = rad(bLat - aLat);
+  const dLng = rad(bLng - aLng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(6371 * 2 * Math.asin(Math.sqrt(h)) * 10) / 10;
+}
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
@@ -62,6 +70,9 @@ export function SmartMap() {
   const [showDestinations, setShowDestinations] = useState(true);
   const [showBusinesses, setShowBusinesses] = useState(true);
   const [category, setCategory] = useState("All");
+  const [province, setProvince] = useState("All");
+  const [search, setSearch] = useState("");
+  const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
   const [zoom, setZoom] = useState(7);
 
   const [radiusKm, setRadiusKm] = useState(150);
@@ -75,11 +86,29 @@ export function SmartMap() {
     () => ["All", ...new Set(features.filter((f) => f.kind === "destination").map((f) => f.category))],
     [features],
   );
-  const visible = useMemo(
-    () => features.filter((f) =>
-      (f.kind === "destination" ? showDestinations && (category === "All" || f.category === category) : showBusinesses)),
-    [features, showDestinations, showBusinesses, category],
+  const provinces = useMemo(
+    () => ["All", ...new Set(features.filter((f) => f.kind === "destination" && f.province).map((f) => f.province))],
+    [features],
   );
+  const visible = useMemo(
+    () => features.filter((f) => {
+      const layerOk = f.kind === "destination"
+        ? showDestinations && (category === "All" || f.category === category)
+        : showBusinesses;
+      const provinceOk = province === "All" || f.province === province;
+      const q = search.trim().toLowerCase();
+      const searchOk = !q || `${f.name} ${f.district} ${f.province} ${f.category}`.toLowerCase().includes(q);
+      return layerOk && provinceOk && searchOk;
+    }),
+    [features, showDestinations, showBusinesses, category, province, search],
+  );
+  const listedDestinations = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return destinations.filter((d) =>
+      (province === "All" || d.province === province) &&
+      (category === "All" || d.category === category) &&
+      (!q || `${d.name} ${d.district} ${d.province} ${d.category}`.toLowerCase().includes(q)));
+  }, [province, category, search]);
   const clusters = useMemo(() => clusterPoints(visible, zoom), [visible, zoom]);
 
   useEffect(() => {
@@ -129,18 +158,29 @@ export function SmartMap() {
         });
         const href = isBusiness ? "/local-connect" : `/destinations/${feature.slug}`;
         const linkLabel = isBusiness ? "Open Local Connect" : "Open destination";
+        const directions = `https://www.google.com/maps/dir/?api=1&destination=${feature.latitude},${feature.longitude}`;
+        const distance = userPos ? `<br><strong>${haversineKm(userPos.lat, userPos.lng, feature.latitude, feature.longitude)} km from you</strong> (straight-line)` : "";
         L.marker([feature.latitude, feature.longitude], { icon })
           .addTo(group)
           .bindPopup(
             `<strong>${escapeHtml(feature.name)}</strong><br>${escapeHtml(feature.category)} · ${escapeHtml(feature.district)}<br>` +
             `<span>${escapeHtml(feature.verificationStatus)} record · ${escapeHtml(feature.coordinateSource)}</span><br>` +
-            `<a href="${href}">${linkLabel}</a>`,
+            `<a href="${href}">${linkLabel}</a> · <a href="${directions}" target="_blank" rel="noreferrer">Directions</a>${distance}`,
           );
       }
     }
+    if (userPos) {
+      const youIcon = L.divIcon({
+        className: "",
+        html: '<span style="display:grid;place-items:center;width:22px;height:22px;border-radius:999px;background:#2563eb;color:#fff;font-size:10px;font-weight:900;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35)">YOU</span>',
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      });
+      L.marker([userPos.lat, userPos.lng], { icon: youIcon }).addTo(group).bindPopup("<strong>You are here</strong>");
+    }
     group.addTo(map);
     overlayRef.current = group;
-  }, [clusters]);
+  }, [clusters, userPos]);
 
   useEffect(() => {
     let cancelled = false;
@@ -191,11 +231,22 @@ export function SmartMap() {
     }
   }
 
+  function fitVisible() {
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    if (!L || !map || !visible.length) return;
+    map.fitBounds(L.latLngBounds(visible.map((f) => [f.latitude, f.longitude] as [number, number])).pad(0.08));
+  }
+
   function nearMe() {
     if (!navigator.geolocation) { setNearbyNote("This browser does not support location. Enter coordinates manually."); return; }
     setNearbyNote("Waiting for your location...");
     navigator.geolocation.getCurrentPosition(
-      (pos) => void runNearby(pos.coords.latitude, pos.coords.longitude),
+      (pos) => {
+        setUserPos({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        mapRef.current?.flyTo([pos.coords.latitude, pos.coords.longitude], Math.max(mapRef.current.getZoom(), 9));
+        void runNearby(pos.coords.latitude, pos.coords.longitude);
+      },
       () => setNearbyNote("Location was not shared. Enter coordinates manually instead."),
       { timeout: 10000 },
     );
@@ -248,6 +299,32 @@ export function SmartMap() {
             </button>
           ))}
         </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <label className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search place, district, province..." className="w-64 pl-9" aria-label="Search map places" />
+          </label>
+          <span className="text-xs font-black uppercase tracking-wide text-ink/45">Province</span>
+          {provinces.map((item) => (
+            <button
+              key={item}
+              onClick={() => setProvince(item)}
+              aria-pressed={province === item}
+              className={cn(
+                "rounded-full border px-3 py-1.5 text-xs font-black transition",
+                province === item ? "border-forest-900 bg-forest-900 text-cream" : "border-forest-900/15 bg-white text-ink/65 hover:border-clay",
+              )}
+            >
+              {item}
+            </button>
+          ))}
+          <Button variant="outline" onClick={fitVisible} disabled={!visible.length}>
+            <Maximize className="mr-2 h-4 w-4" /> Fit to places
+          </Button>
+          {(search || province !== "All" || category !== "All") && (
+            <Button variant="outline" onClick={() => { setSearch(""); setProvince("All"); setCategory("All"); }}>Clear filters</Button>
+          )}
+        </div>
         {sourceNote && <p className="mt-3 text-xs leading-5 text-ink/55">{sourceNote}</p>}
       </div>
 
@@ -259,7 +336,7 @@ export function SmartMap() {
         <h2 className="font-display text-2xl text-forest-900">Nearby destinations</h2>
         <p className="mt-1 text-sm text-ink/60">Find destinations within a radius of your location, or any coordinates. Distances are straight-line, nearest first.</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button onClick={nearMe} disabled={searching}>{searching ? "Searching..." : "Near me"}</Button>
+          <Button onClick={nearMe} disabled={searching}><LocateFixed className="mr-2 h-4 w-4" />{searching ? "Searching..." : "Near me"}</Button>
           <label className="flex items-center gap-2 text-sm font-semibold text-ink/70">
             Radius
             <select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))} className="h-11 rounded-xl border border-forest-900/15 bg-white px-3 text-sm font-semibold" aria-label="Radius in kilometres">
@@ -286,11 +363,22 @@ export function SmartMap() {
         )}
       </div>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {destinations.map((destination) => (
-          <Link key={destination.id} href={`/destinations/${destination.slug}`} className="rounded-xl border border-forest-900/10 bg-white p-4 shadow-card hover:border-clay">
-            <strong className="flex items-center gap-2 text-forest-900"><MapPin className="h-4 w-4 text-clay" />{destination.name}</strong>
-            <span className="mt-1 block text-sm text-ink/60">{destination.latitude.toFixed(3)}, {destination.longitude.toFixed(3)} · {destination.verificationStatus}</span>
+      <p className="mt-6 text-sm font-semibold text-ink/60" role="status">
+        {listedDestinations.length} destination(s){province !== "All" ? ` in ${province}` : " across Nepal"}{search ? ` matching "${search}"` : ""}
+        {userPos ? " · distances from your location" : ""}
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {listedDestinations.map((destination) => (
+          <Link key={destination.id} href={`/destinations/${destination.slug}`} className="overflow-hidden rounded-xl border border-forest-900/10 bg-white shadow-card hover:border-clay">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={destination.imageUrl} alt={destination.name} loading="lazy" className="h-32 w-full object-cover" />
+            <span className="block p-4">
+              <strong className="flex items-center gap-2 text-forest-900"><MapPin className="h-4 w-4 shrink-0 text-clay" />{destination.name}</strong>
+              <span className="mt-1 block text-sm text-ink/60">
+                {destination.category} · {destination.district}, {destination.province} · {destination.verificationStatus}
+                {userPos ? ` · ${haversineKm(userPos.lat, userPos.lng, destination.latitude, destination.longitude)} km from you` : ""}
+              </span>
+            </span>
           </Link>
         ))}
         <Link href="/local-connect" className="rounded-xl border border-forest-900/10 bg-sand/60 p-4 shadow-card hover:border-clay">

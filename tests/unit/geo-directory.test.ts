@@ -13,7 +13,7 @@ describe("geo nearby", () => {
   it("returns nearest first within radius only", () => {
     const results = nearbyFromList(destinations, { latitude: 28.963, longitude: 80.18 }, 200);
     expect(results.length).toBeGreaterThan(0);
-    expect(results[0].slug).toBe("dodhara-chandani-bridge");
+    expect(results[0].slug).toBe("mahakali-river");
     expect(results.every((r) => r.distanceKm <= 200)).toBe(true);
     const sorted = [...results].sort((a, b) => a.distanceKm - b.distanceKm);
     expect(results.map((r) => r.slug)).toEqual(sorted.map((r) => r.slug));

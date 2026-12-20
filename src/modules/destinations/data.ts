@@ -1,5 +1,6 @@
 import type { Destination, LocalExperience } from "@/types/domain";
 import { catalogueDestinations } from "./catalogue";
+import { sudurpashchimDestinations } from "./sudurpashchim";
 
 const sampleSource = "Phase 1 sample record for interface development. Replace with an official or field-verified source before public launch.";
 
@@ -103,6 +104,7 @@ export const destinations: Destination[] = [
     source: sampleSource, verificationStatus: "SAMPLE", lastUpdated: "2026-12-19", featured: true,
   },
   ...catalogueDestinations,
+  ...sudurpashchimDestinations,
 ];
 
 export const localExperiences: LocalExperience[] = [
