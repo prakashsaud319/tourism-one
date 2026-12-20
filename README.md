@@ -36,6 +36,7 @@ The public site and role previews run without external credentials. To connect t
 2. Put real `DATABASE_URL` and `DIRECT_URL` values in `.env.local`.
 3. Run `npm run db:generate`.
 4. Run `npm run db:migrate` for a development migration, or apply the SQL in `prisma/migrations/`.
+5. Run `npm run db:seed` to insert categories and the labelled SAMPLE destinations.
 
 Never commit `.env.local` or service-role/API keys.
 
@@ -61,7 +62,7 @@ npm run test:e2e
 | Business | `/business` and module subroutes |
 | Community | `/community` and module subroutes |
 | Authority | `/admin` and module subroutes |
-| API | `/api/health`, `/api/destinations`, `/api/destinations/[slug]`, `/api/reports` |
+| API | `/api/health`, `/api/destinations`, `/api/destinations/[slug]`, `/api/reports`, `/api/trip-plan` |
 
 ## Documentation
 

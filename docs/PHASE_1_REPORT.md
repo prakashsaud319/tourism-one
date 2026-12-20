@@ -50,3 +50,10 @@ Verified on 2026-12-19 in the build environment:
 ## Phase 2
 
 See `docs/PHASE_2_PLAN.md`.
+
+## Phase 2 first slice (2026-12-20, at Prakash's "work on it")
+
+- Destination repository layer: API reads go through Prisma when `DATABASE_URL` is set, otherwise labelled sample data; the response always names its source.
+- Gemini trip-plan adapter implemented behind `POST /api/trip-plan`, grounded only in the destination record, with transparent rule-based fallback when the key is missing or the call fails. Planner UI shows which source produced the outline.
+- Database seed (`npm run db:seed`) inserts categories and the seven SAMPLE destinations, including PostGIS points.
+- Tests now 10/10; production build passes (58 pages); health, destinations and trip-plan APIs verified over HTTP. Live Gemini and live database remain NOT TESTED without credentials.
