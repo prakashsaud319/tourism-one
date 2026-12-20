@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SaveDestinationButton } from "@/components/destinations/save-destination-button";
+import { OfflineSaveButton } from "@/components/destinations/offline-save-button";
 export function generateStaticParams() { return destinations.map((destination) => ({ slug: destination.slug })); }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const destination = getDestination((await params).slug);
@@ -39,7 +40,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
             <h2 className="font-display text-2xl text-forest-900">Plan responsibly</h2>
             <p className="mt-4 flex gap-3 text-sm leading-6 text-ink/70"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-clay" />{destination.bestSeason}</p>
             <p className="mt-4 flex gap-3 text-sm leading-6 text-ink/70"><Route className="mt-0.5 h-5 w-5 shrink-0 text-clay" />{destination.accessNote}</p>
-            <div className="mt-6 grid gap-3"><SaveDestinationButton slug={destination.slug} /><Button asChild><Link href="/ai-trip-planner">Plan a trip outline</Link></Button><Button asChild variant="outline"><Link href="/smart-map"><Map className="h-4 w-4" /> View on Smart Map</Link></Button></div>
+            <div className="mt-6 grid gap-3"><SaveDestinationButton slug={destination.slug} /><OfflineSaveButton slug={destination.slug} imageUrl={destination.imageUrl} /><Button asChild><Link href="/ai-trip-planner">Plan a trip outline</Link></Button><Button asChild variant="outline"><Link href="/smart-map"><Map className="h-4 w-4" /> View on Smart Map</Link></Button></div>
           </Card>
           <Card className="bg-sand/60 p-6">
             <h2 className="flex items-center gap-2 font-black text-forest-900"><ShieldCheck className="h-5 w-5 text-clay" /> Source and verification</h2>

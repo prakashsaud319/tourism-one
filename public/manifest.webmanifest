@@ -1,0 +1,13 @@
+{
+  "name": "TOURISM ONE",
+  "short_name": "TOURISM ONE",
+  "description": "One Platform. Every Destination. Smarter Journeys.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fbf8f1",
+  "theme_color": "#123524",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
